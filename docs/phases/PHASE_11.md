@@ -1,0 +1,38 @@
+# Phase 11 — Basic Page Revisions & History
+
+**Related**: [PRD](../product/PRD.md) · [DATABASE_DESIGN](../engineering/DATABASE_DESIGN.md) · [API_SPEC](../engineering/API_SPEC.md) · [OPEN_QUESTIONS](../decisions/OPEN_QUESTIONS.md)
+
+## 1. Scope
+Implement basic page revision snapshots (throttled autosave snapshots + manual checkpoints), revision history list, read-only preview, and non-destructive restore.
+
+## 2. Prerequisites
+- **Phase 05** (TipTap editor & `PATCH /api/v1/pages/:id`) and **OQ-006** (retention policy resolved or using proposed cap).
+
+## 3. Tasks
+1. Add throttled auto-revision creation inside `PATCH /api/v1/pages/:id` (e.g., max 1 auto-revision per 5 minutes when content actually changed) and retention pruning per `OQ-006`.
+2. Implement `GET /pages/:id/revisions`, `GET /pages/:id/revisions/:revisionId`, `POST /pages/:id/revisions` (manual checkpoint), and `POST /pages/:id/revisions/:revisionId/restore`.
+3. Ensure `restore` records a `pre_restore` snapshot of current state before overwriting, increments `page.version`, and re-syncs `contentText` & `page_links`.
+4. Build the **History** tab/drawer in the Right Context Panel with snapshot list, read-only TipTap preview, and `Restore this version` confirmation.
+
+## 4. Deliverables
+- Revision endpoints in `PagesModule`.
+- History drawer with preview & restore flow.
+
+## 5. Acceptance Criteria
+- Manual checkpoint creates a revision immediately.
+- Rapid autosaves do not flood `page_revisions` (throttled).
+- Restoring a revision updates the editor, preserves prior state as `pre_restore`, and updates backlinks/search.
+
+## 6. Tests
+- Integration: auto-throttle, manual checkpoint, restore creates `pre_restore` and re-syncs links/search, IDOR check.
+- E2E: edit -> manual checkpoint -> edit -> open History -> preview -> restore -> verify restored content.
+
+## 7. Risks & Mitigations
+- *Risk*: Restoring while user has unsaved local edits in editor.
+- *Mitigation*: Disable restore or flush/warn before restoring, then reload fresh page state + `version`.
+
+## 8. Non-Goals
+- No character-by-character CRDT timeline or visual side-by-side rich-text diffing.
+
+## 9. Exit Gate
+Revisions list, preview, and non-destructive restore pass all integration and E2E tests.

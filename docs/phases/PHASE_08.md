@@ -1,0 +1,39 @@
+# Phase 08 — Tags, Collections & Organization
+
+**Related**: [PRD](../product/PRD.md) · [DATABASE_DESIGN](../engineering/DATABASE_DESIGN.md) · [API_SPEC](../engineering/API_SPEC.md)
+
+## 1. Scope
+Implement workspace-scoped Tags and Collections CRUD, page tagging/collection assignment UI, and browseable Collection/Tag views (`/app/collections`, `/app/collections/:id`, `/app/tags/:id`).
+
+## 2. Prerequisites
+- **Phase 04** (Workspace & Pages CRUD).
+
+## 3. Tasks
+1. Implement `TaxonomyModule` backend endpoints for Tags (`GET/POST /tags`, `DELETE /tags/:id`, `PUT /pages/:id/tags`, `GET /tags/:id/pages`) and Collections (`GET/POST/PATCH/DELETE /collections`, `POST/DELETE /collections/:id/pages`).
+2. Enforce case-insensitive uniqueness per workspace (`409 CONFLICT` on duplicate names) and owner-only isolation.
+3. Build Tag combobox & chips in the Page Metadata Strip (create inline or select existing).
+4. Build Collection picker in Page Metadata Strip + `/app/collections`, `/app/collections/:id`, and `/app/tags/:id` screens.
+5. Add Tags & Collections shortcuts to the Left Sidebar.
+
+## 4. Deliverables
+- `TaxonomyModule` APIs.
+- Page metadata tagging/collection UI + Sidebar links + Browse views.
+
+## 5. Acceptance Criteria
+- Pages can belong to multiple tags and multiple collections simultaneously.
+- Deleting a tag or collection never deletes member pages.
+- Duplicate tag/collection names (case-insensitive) return `409 CONFLICT`.
+
+## 6. Tests
+- Integration: tag/collection CRUD, case-insensitive uniqueness, page association, IDOR isolation.
+- E2E: create tag & collection -> assign to page -> browse `/app/collections/:id` and `/app/tags/:id`.
+
+## 7. Risks & Mitigations
+- *Risk*: Sidebar clutter if user creates dozens of tags.
+- *Mitigation*: Collapse sidebar tag list by default or show top/pinned with scrollable container.
+
+## 8. Non-Goals
+- No nested tag hierarchies or Notion-style collection database views.
+
+## 9. Exit Gate
+Tags and Collections CRUD, page associations, and browse views pass integration and E2E tests.
