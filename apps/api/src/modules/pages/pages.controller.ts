@@ -15,6 +15,7 @@ import {
 import type {
   BacklinksResponse,
   PageDetailResponse,
+  PageGraphResponse,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
@@ -24,6 +25,7 @@ import { CurrentAuth } from '../auth/decorators/current-auth.decorator';
 import { SessionAuthGuard } from '../auth/guards/session-auth.guard';
 import {
   CreatePageDto,
+  GetPageGraphQueryDto,
   GetPageQueryDto,
   GetPageTreeQueryDto,
   MovePageDto,
@@ -73,6 +75,15 @@ export class PagesController {
     @Param('id', new ParseUUIDPipe()) pageId: string,
   ): Promise<BacklinksResponse> {
     return this.pagesService.getBacklinks(ctx.workspace.id, pageId);
+  }
+
+  @Get(':id/graph')
+  getGraph(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+    @Query() query: GetPageGraphQueryDto,
+  ): Promise<PageGraphResponse> {
+    return this.pagesService.getGraph(ctx.workspace.id, pageId, query.depth ?? 1);
   }
 
   @Patch(':id')

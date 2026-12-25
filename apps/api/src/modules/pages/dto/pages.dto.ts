@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -33,6 +34,20 @@ export class GetPageQueryDto {
   @Transform(toOptionalBoolean)
   @IsBoolean()
   includeDeleted?: boolean;
+}
+
+export class GetPageGraphQueryDto {
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === undefined || value === '') return undefined;
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string' && /^-?\d+$/.test(value.trim())) {
+      return Number(value.trim());
+    }
+    return value;
+  })
+  @IsIn([1, 2], { message: 'depth must be 1 or 2' })
+  depth?: 1 | 2;
 }
 
 export class CreatePageDto {

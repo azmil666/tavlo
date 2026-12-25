@@ -90,6 +90,26 @@ export interface BacklinksResponse {
   backlinks: BacklinkDto[];
 }
 
+export interface GraphNodeDto {
+  id: string;
+  title: string;
+  isCenter: boolean;
+  hop: 0 | 1 | 2;
+}
+
+export interface GraphEdgeDto {
+  source: string;
+  target: string;
+}
+
+export interface PageGraphResponse {
+  centerPageId: string;
+  depth: 1 | 2;
+  truncated: boolean;
+  nodes: GraphNodeDto[];
+  edges: GraphEdgeDto[];
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

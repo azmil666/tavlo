@@ -8,12 +8,14 @@ import { Prisma, type Page } from '@prisma/client';
 import type {
   BacklinksResponse,
   PageDetailResponse,
+  PageGraphResponse,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
 } from '@tavlo/shared';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { CreatePageDto, MovePageDto, UpdatePageDto } from './dto/pages.dto';
+import { MAX_GRAPH_NODES, buildLocalGraph } from './page-graph.utils';
 import {
   MAX_PAGE_DEPTH,
   buildChildrenMap,
@@ -168,6 +170,69 @@ export class PagesService {
         updatedAt: link.sourcePage.updatedAt.toISOString(),
       })),
     };
+  }
+
+  async getGraph(
+    workspaceId: string,
+    pageId: string,
+    depth: 1 | 2 = 1,
+  ): Promise<PageGraphResponse> {
+    const center = await this.prisma.page.findFirst({
+      where: { id: pageId, workspaceId, deletedAt: null },
+      select: { id: true, title: true },
+    });
+
+    if (!center) {
+      throw new NotFoundException('Page not found');
+    }
+
+    const linkSelect = {
+      sourcePageId: true,
+      targetPageId: true,
+      sourcePage: {
+        select: { id: true, title: true, updatedAt: true },
+      },
+      targetPage: {
+        select: { id: true, title: true, updatedAt: true },
+      },
+    } as const;
+
+    const hop1Links = await this.prisma.pageLink.findMany({
+      where: {
+        workspaceId,
+        OR: [{ sourcePageId: center.id }, { targetPageId: center.id }],
+        sourcePage: { workspaceId, deletedAt: null },
+        targetPage: { workspaceId, deletedAt: null },
+      },
+      select: linkSelect,
+    });
+
+    if (depth === 1) {
+      return buildLocalGraph(center, 1, hop1Links);
+    }
+
+    const hop1IdSet = new Set<string>();
+    for (const link of hop1Links) {
+      if (link.sourcePageId !== center.id) hop1IdSet.add(link.sourcePageId);
+      if (link.targetPageId !== center.id) hop1IdSet.add(link.targetPageId);
+    }
+
+    const hop1Ids = Array.from(hop1IdSet);
+    if (hop1Ids.length === 0 || 1 + hop1Ids.length >= MAX_GRAPH_NODES) {
+      return buildLocalGraph(center, 2, hop1Links);
+    }
+
+    const hop2Links = await this.prisma.pageLink.findMany({
+      where: {
+        workspaceId,
+        OR: [{ sourcePageId: { in: hop1Ids } }, { targetPageId: { in: hop1Ids } }],
+        sourcePage: { workspaceId, deletedAt: null },
+        targetPage: { workspaceId, deletedAt: null },
+      },
+      select: linkSelect,
+    });
+
+    return buildLocalGraph(center, 2, [...hop1Links, ...hop2Links]);
   }
 
   async createPage(workspaceId: string, dto: CreatePageDto): Promise<{ page: PageSummaryDto }> {

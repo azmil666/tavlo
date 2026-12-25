@@ -591,4 +591,97 @@ describe('Pages & Tree Management (Integration)', () => {
     await agentB.get(`/api/v1/pages/${target.id}/backlinks`).expect(404);
     await agentA.get('/api/v1/pages/99999999-9999-4999-8999-999999999999/backlinks').expect(404);
   });
+
+  it('returns depth 1 and depth 2 local graph, excludes deleted pages, enforces isolation, and caps at 100 nodes', async () => {
+    const { agent: agentA, workspace: wsA } = await registerAgent('graph-a@tavlo.local');
+    const { agent: agentB } = await registerAgent('graph-b@tavlo.local');
+
+    const createPg = async (title: string) =>
+      (await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title }).expect(201)).body.page;
+
+    const center = await createPg('Center');
+    const out1 = await createPg('Out 1');
+    const in1 = await createPg('In 1');
+    const hop2 = await createPg('Hop 2');
+    const hop3 = await createPg('Hop 3');
+    const deletedTarget = await createPg('Deleted Target');
+    const deletedSource = await createPg('Deleted Source');
+
+    await prisma.pageLink.createMany({
+      data: [
+        { workspaceId: wsA.id, sourcePageId: center.id, targetPageId: out1.id },
+        { workspaceId: wsA.id, sourcePageId: in1.id, targetPageId: center.id },
+        { workspaceId: wsA.id, sourcePageId: out1.id, targetPageId: hop2.id },
+        { workspaceId: wsA.id, sourcePageId: hop2.id, targetPageId: hop3.id },
+        { workspaceId: wsA.id, sourcePageId: center.id, targetPageId: deletedTarget.id },
+        { workspaceId: wsA.id, sourcePageId: deletedSource.id, targetPageId: center.id },
+      ],
+    });
+
+    await agentA.delete(`/api/v1/pages/${deletedTarget.id}`).set(CSRF_HEADERS).expect(204);
+    await agentA.delete(`/api/v1/pages/${deletedSource.id}`).set(CSRF_HEADERS).expect(204);
+
+    // Depth 1
+    const d1 = await agentA.get(`/api/v1/pages/${center.id}/graph?depth=1`).expect(200);
+    expect(d1.body.centerPageId).toBe(center.id);
+    expect(d1.body.depth).toBe(1);
+    expect(d1.body.truncated).toBe(false);
+    expect(d1.body.nodes.map((n: { id: string }) => n.id).sort()).toEqual(
+      [center.id, in1.id, out1.id].sort(),
+    );
+    expect(d1.body.edges).toEqual(
+      expect.arrayContaining([
+        { source: center.id, target: out1.id },
+        { source: in1.id, target: center.id },
+      ]),
+    );
+    expect(d1.body.edges).toHaveLength(2);
+
+    // Depth 2
+    const d2 = await agentA.get(`/api/v1/pages/${center.id}/graph?depth=2`).expect(200);
+    expect(d2.body.depth).toBe(2);
+    expect(d2.body.truncated).toBe(false);
+    const d2Ids = d2.body.nodes.map((n: { id: string }) => n.id);
+    expect(d2Ids).toContain(hop2.id);
+    expect(d2Ids).not.toContain(hop3.id);
+    expect(d2Ids).not.toContain(deletedTarget.id);
+    expect(d2Ids).not.toContain(deletedSource.id);
+
+    // Invalid depth values rejected with 400
+    await agentA.get(`/api/v1/pages/${center.id}/graph?depth=0`).expect(400);
+    await agentA.get(`/api/v1/pages/${center.id}/graph?depth=3`).expect(400);
+    await agentA.get(`/api/v1/pages/${center.id}/graph?depth=abc`).expect(400);
+
+    // Cross-workspace and missing page return 404
+    await agentB.get(`/api/v1/pages/${center.id}/graph?depth=1`).expect(404);
+    await agentA
+      .get('/api/v1/pages/99999999-9999-4999-8999-999999999999/graph?depth=1')
+      .expect(404);
+
+    // Dense 100-node cap check (seed 110 Hop-2 nodes in PostgreSQL)
+    const densePages = await Promise.all(
+      Array.from({ length: 110 }, (_, i) =>
+        prisma.page.create({
+          data: {
+            workspaceId: wsA.id,
+            title: `Dense ${i}`,
+            contentJson: { type: 'doc', content: [] },
+          },
+        }),
+      ),
+    );
+    await prisma.pageLink.createMany({
+      data: densePages.map((p) => ({
+        workspaceId: wsA.id,
+        sourcePageId: out1.id,
+        targetPageId: p.id,
+      })),
+    });
+
+    const denseGraph = await agentA.get(`/api/v1/pages/${center.id}/graph?depth=2`).expect(200);
+    expect(denseGraph.body.truncated).toBe(true);
+    expect(denseGraph.body.nodes).toHaveLength(100);
+    expect(denseGraph.body.nodes.some((n: { id: string }) => n.id === center.id)).toBe(true);
+    expect(denseGraph.body.nodes.some((n: { id: string }) => n.id === out1.id)).toBe(true);
+  });
 });
