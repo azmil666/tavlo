@@ -1,7 +1,12 @@
+import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '../auth.constants';
 
+const trimString = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() : value;
+
 export class RegisterDto {
+  @Transform(trimString)
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @MaxLength(255)
   email!: string;
@@ -14,12 +19,14 @@ export class RegisterDto {
   password!: string;
 
   @IsOptional()
+  @Transform(trimString)
   @IsString()
   @MaxLength(100)
   displayName?: string;
 }
 
 export class LoginDto {
+  @Transform(trimString)
   @IsEmail({}, { message: 'Please provide a valid email address' })
   @MaxLength(255)
   email!: string;
@@ -32,6 +39,7 @@ export class LoginDto {
 
 export class UpdateMeDto {
   @IsOptional()
+  @Transform(trimString)
   @IsString()
   @MaxLength(100)
   displayName?: string;

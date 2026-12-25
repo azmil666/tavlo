@@ -9,5 +9,6 @@ test-results
 .impeccable
 docs
 *.md
+docker-compose.yml
 skills-lock.json
 pnpm-lock.yaml

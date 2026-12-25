@@ -21,6 +21,26 @@ export interface HealthResponse {
   timestamp: string;
 }
 
+export interface AuthUserDto {
+  id: string;
+  email: string;
+  displayName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthWorkspaceDto {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthSessionResponse {
+  user: AuthUserDto;
+  workspace: AuthWorkspaceDto;
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',
