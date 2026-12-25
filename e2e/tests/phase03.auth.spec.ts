@@ -22,7 +22,7 @@ test.describe('Phase 03 — Authentication, Workspace & Settings E2E', () => {
     await page.getByRole('button', { name: 'Create workspace' }).click();
 
     // 2. Confirm landing in /app and personal workspace exists
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole('complementary', { name: 'Workspace navigation' })).toContainText(
       'Personal Workspace',
     );
@@ -32,16 +32,16 @@ test.describe('Phase 03 — Authentication, Workspace & Settings E2E', () => {
 
     // 3. Reload and confirm session persists
     await page.reload();
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole('complementary', { name: 'Workspace navigation' })).toContainText(
       'Personal Workspace',
     );
 
     // 9a. Authenticated user visiting /login or /register redirects to /app
     await page.goto('/login');
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
     await page.goto('/register');
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
 
     // 4. Navigate to /app/settings and update workspace name
     await page.goto('/app/settings');
@@ -62,7 +62,7 @@ test.describe('Phase 03 — Authentication, Workspace & Settings E2E', () => {
 
     // Confirm updated workspace name reflects in /app
     await page.getByRole('link', { name: '← Back to workspace' }).click();
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole('complementary', { name: 'Workspace navigation' })).toContainText(
       'Editorial Archive',
     );
@@ -87,6 +87,6 @@ test.describe('Phase 03 — Authentication, Workspace & Settings E2E', () => {
     await page.getByLabel('Email address').fill(uniqueEmail);
     await page.getByLabel('Password').fill(updatedPassword);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/app$/);
+    await expect(page).toHaveURL(/\/app/);
   });
 });

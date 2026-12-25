@@ -37,5 +37,10 @@ Implement nested page CRUD, sidebar tree navigation, page reparenting/reordering
 ## 8. Non-Goals
 - No rich-text block editing yet (title/basic placeholder only until Phase 05).
 
-## 9. Exit Gate
-Full nested page lifecycle works end-to-end with cycle prevention and owner isolation verified.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified**:
+  - `PagesModule`, `PagesController`, `PagesService`, and `page-tree.utils.ts` implementing `GET /api/v1/pages/tree`, `GET /api/v1/pages/trash`, `POST /api/v1/pages`, `GET /api/v1/pages/:id`, `PATCH /api/v1/pages/:id`, `POST /api/v1/pages/:id/move`, `DELETE /api/v1/pages/:id`, `POST /api/v1/pages/:id/restore`, and `DELETE /api/v1/pages/:id/permanent`.
+  - Cycle detection, 10-level subtree depth enforcement (`OQ-006` / `DEC-015`), recursive soft-delete & subtree restore (`DEC-016`), and recursive permanent deletion with active-descendant guard (`DEC-017`).
+  - Interactive `SidebarPageTree` with expand/collapse, keyboard arrow navigation, inline rename, move dialog with optimistic rollback on error, and `/app/trash` recovery UI.
+  - Unit tests (`page-tree.utils.spec.ts`, `SidebarPageTree.test.tsx`, `TrashPage.test.tsx`), DB integration tests (`pages.integration.spec.ts` on PostgreSQL 16), and Playwright E2E + Axe tests (`phase04.pages.spec.ts`) passing.
+- **Blocked / Not started**: None. Phase 04 exit gate is satisfied.
