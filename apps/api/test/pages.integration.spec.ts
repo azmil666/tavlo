@@ -41,7 +41,7 @@ describe('Pages & Tree Management (Integration)', () => {
       imports: [AppModule],
     }).compile();
 
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication({ bodyParser: false });
     configureApp(app);
     await app.init();
   });
@@ -312,5 +312,68 @@ describe('Pages & Tree Management (Integration)', () => {
     expect(await prisma.page.findUnique({ where: { id: child.id } })).toBeNull();
     expect(await prisma.pageRevision.count({ where: { pageId: child.id } })).toBe(0);
     expect(await prisma.pageLink.count({ where: { workspaceId: wsA.id } })).toBe(0);
+  });
+
+  it('persists formatted TipTap contentJson, derives contentText server-side, and enforces 512 KB limit and version conflicts', async () => {
+    const { agent } = await registerAgent('editor@tavlo.local');
+
+    const created = (
+      await agent.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Editor Note' }).expect(201)
+    ).body.page;
+
+    const doc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Overview' }],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Structured ' },
+            { type: 'text', text: 'editor', marks: [{ type: 'bold' }] },
+          ],
+        },
+      ],
+    };
+
+    const updated = await agent
+      .patch(`/api/v1/pages/${created.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: doc, expectedVersion: 1 })
+      .expect(200);
+
+    expect(updated.body.page.version).toBe(2);
+    expect(updated.body.page.contentText).toBe('Overview\nStructured editor');
+    expect(updated.body.page.contentJson).toEqual(doc);
+
+    // Client-supplied contentText is rejected by strict DTO validation
+    await agent
+      .patch(`/api/v1/pages/${created.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentText: 'Injected', expectedVersion: 2 })
+      .expect(400);
+
+    // Stale version returns 409 CONFLICT
+    const conflict = await agent
+      .patch(`/api/v1/pages/${created.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: doc, expectedVersion: 1 })
+      .expect(409);
+    expect(conflict.body.error.code).toBe('CONFLICT');
+
+    // Oversized > 512 KB document rejected with 400 VALIDATION_ERROR
+    const oversizedDoc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x'.repeat(513 * 1024) }] }],
+    };
+    const oversized = await agent
+      .patch(`/api/v1/pages/${created.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: oversizedDoc, expectedVersion: 2 })
+      .expect(400);
+    expect(oversized.body.error.code).toBe('VALIDATION_ERROR');
   });
 });

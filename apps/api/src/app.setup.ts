@@ -1,11 +1,13 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
+import { json } from 'express';
 import helmet from 'helmet';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { parseAllowedOrigins } from './common/guards/csrf-origin.guard';
 
 export function configureApp(app: INestApplication): void {
   app.enableShutdownHooks();
+  app.use(json({ limit: '1mb' }));
   app.use(
     helmet({
       contentSecurityPolicy: {

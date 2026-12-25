@@ -22,6 +22,7 @@ import {
   validateMoveDepth,
   wouldCreateCycle,
 } from './page-tree.utils';
+import { extractPlainText, validateTipTapDocument } from './tiptap-content.utils';
 
 @Injectable()
 export class PagesService {
@@ -121,7 +122,10 @@ export class PagesService {
   async createPage(workspaceId: string, dto: CreatePageDto): Promise<{ page: PageSummaryDto }> {
     const title = dto.title ?? 'Untitled';
     const parentPageId = dto.parentPageId ?? null;
-    const contentJson = (dto.contentJson ?? { type: 'doc', content: [] }) as Prisma.InputJsonValue;
+    const rawContent = dto.contentJson ?? { type: 'doc', content: [] };
+    const validatedDoc = validateTipTapDocument(rawContent);
+    const contentText = extractPlainText(validatedDoc);
+    const contentJson = validatedDoc as unknown as Prisma.InputJsonValue;
 
     const created = await this.prisma.$transaction(async (tx) => {
       if (parentPageId) {
@@ -154,7 +158,7 @@ export class PagesService {
           sortOrder,
           title,
           contentJson,
-          contentText: '',
+          contentText,
         },
       });
     });
@@ -179,10 +183,20 @@ export class PagesService {
       throw new ConflictException('Page has been modified by another session');
     }
 
+    let contentJsonUpdate: Prisma.InputJsonValue | undefined;
+    let contentTextUpdate: string | undefined;
+    if (dto.contentJson !== undefined) {
+      const validatedDoc = validateTipTapDocument(dto.contentJson);
+      contentJsonUpdate = validatedDoc as unknown as Prisma.InputJsonValue;
+      contentTextUpdate = extractPlainText(validatedDoc);
+    }
+
     const updated = await this.prisma.page.update({
       where: { id: existing.id },
       data: {
         ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(contentJsonUpdate !== undefined ? { contentJson: contentJsonUpdate } : {}),
+        ...(contentTextUpdate !== undefined ? { contentText: contentTextUpdate } : {}),
         ...(dto.isArchived !== undefined ? { isArchived: dto.isArchived } : {}),
         version: { increment: 1 },
       },

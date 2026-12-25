@@ -62,6 +62,10 @@ export class UpdatePageDto {
   title?: string;
 
   @IsOptional()
+  @IsObject()
+  contentJson?: Record<string, unknown>;
+
+  @IsOptional()
   @IsBoolean()
   isArchived?: boolean;
 
