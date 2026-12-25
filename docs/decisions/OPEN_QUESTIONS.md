@@ -77,7 +77,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-006 — Page Nesting Depth & Revision Retention Limits
-- **Status**: `OPEN`
+- **Status**: `PARTIALLY RESOLVED (Phase 04)` — **Page nesting depth cap (`10` levels, root = depth 1)** is **Approved** (`DEC-015`). **Revision retention limits** remain `OPEN` until Phase 11.
 - **Why it matters**: Unbounded tree nesting degrades sidebar usability and cycle-check performance; unbounded `JSONB` snapshots cause unnecessary PostgreSQL storage growth.
 - **Available alternatives**:
   1. **Depth cap `10`**, auto-revision throttle **1 per 5 minutes**, retention cap **50 revisions per page** (pruning oldest `auto` revisions first; retaining `manual` checkpoints).

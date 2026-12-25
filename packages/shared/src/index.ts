@@ -41,6 +41,44 @@ export interface AuthSessionResponse {
   workspace: AuthWorkspaceDto;
 }
 
+export interface PageTreeNodeDto {
+  id: string;
+  parentPageId: string | null;
+  sortOrder: number;
+  title: string;
+  isArchived: boolean;
+  updatedAt: string;
+  children: PageTreeNodeDto[];
+}
+
+export interface PageSummaryDto {
+  id: string;
+  workspaceId: string;
+  parentPageId: string | null;
+  sortOrder: number;
+  title: string;
+  contentJson: Record<string, unknown>;
+  contentText: string;
+  version: number;
+  isArchived: boolean;
+  deletedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PageDetailResponse {
+  page: PageSummaryDto;
+  tags: Array<{ id: string; name: string }>;
+  collections: Array<{ id: string; name: string }>;
+}
+
+export interface TrashedPageDto {
+  id: string;
+  parentPageId: string | null;
+  title: string;
+  deletedAt: string;
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

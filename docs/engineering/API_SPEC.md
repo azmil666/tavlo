@@ -44,9 +44,9 @@
 - `GET /api/v1/pages/:id` -> `200 { page, tags, collections }` (excludes `deletedAt != null` unless `?includeDeleted=true` for trash preview).
 - `PATCH /api/v1/pages/:id` — Body: `{ title?, contentJson?, expectedVersion, isArchived? }` -> `200 { page }` or `409 CONFLICT`. (Atomically extracts `contentText`, syncs `page_links`, and optionally creates throttled auto-revision).
 - `POST /api/v1/pages/:id/move` — Body: `{ parentPageId: string | null, sortOrder: number }` -> `200 { page }` (rejects cycles with `400 VALIDATION_ERROR`).
-- `DELETE /api/v1/pages/:id` — Soft-deletes page (sets `deletedAt`) -> `204`.
-- `POST /api/v1/pages/:id/restore` — Clears `deletedAt` (if parent is deleted, sets `parentPageId = null`) -> `200 { page }`.
-- `DELETE /api/v1/pages/:id/permanent` — Permanently deletes a trashed page -> `204`.
+- `DELETE /api/v1/pages/:id` — Recursively soft-deletes the page and active descendants in one transaction (shared `deletedAt`, preserving `parentPageId`) -> `204`.
+- `POST /api/v1/pages/:id/restore` — Restores the page and descendants deleted with it (promoting to `parentPageId = null` if original parent is still deleted/unavailable) -> `200 { page }`.
+- `DELETE /api/v1/pages/:id/permanent` — Verifies target and all descendants are soft-deleted (`400 VALIDATION_ERROR` if any active descendant) and permanently deletes the subtree in one transaction -> `204`.
 
 ### Links & Graph (`/api/v1/pages/:id/...`)
 - `GET /api/v1/pages/:id/backlinks` -> `200 { backlinks: [{ sourcePageId, sourceTitle, contextSnippet, updatedAt }] }`
