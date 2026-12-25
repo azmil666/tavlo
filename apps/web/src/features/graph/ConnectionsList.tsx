@@ -13,6 +13,7 @@ export interface ConnectionsListProps {
   onSelectNode: (nodeId: string) => void;
   onNavigateNode: (nodeId: string) => void;
   onRetry?: () => void;
+  headingLevel?: 'h3' | 'h4';
 }
 
 export function ConnectionsList({
@@ -24,7 +25,9 @@ export function ConnectionsList({
   onSelectNode,
   onNavigateNode,
   onRetry,
+  headingLevel = 'h4',
 }: ConnectionsListProps) {
+  const HeadingTag = headingLevel;
   const hop1HeadingId = useId();
   const hop2HeadingId = useId();
 
@@ -117,12 +120,12 @@ export function ConnectionsList({
           {/* Direct Connections (1 hop) */}
           <section aria-labelledby={hop1HeadingId} className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
-              <h4
+              <HeadingTag
                 id={hop1HeadingId}
                 className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-secondary"
               >
                 Direct connections (1 hop)
-              </h4>
+              </HeadingTag>
               <span className="text-[11px] font-medium text-ink-secondary">
                 {directConnections.length}
               </span>
@@ -175,12 +178,12 @@ export function ConnectionsList({
           {depth === 2 && secondHopConnections.length > 0 ? (
             <section aria-labelledby={hop2HeadingId} className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <h4
+                <HeadingTag
                   id={hop2HeadingId}
                   className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-secondary"
                 >
                   Second-degree connections (2 hops)
-                </h4>
+                </HeadingTag>
                 <span className="text-[11px] font-medium text-ink-secondary">
                   {secondHopConnections.length}
                 </span>

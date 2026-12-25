@@ -37,8 +37,19 @@ Execute the `OQ-002` 40-node graph library prototype (Cytoscape.js vs. React Flo
 ## 8. Non-Goals
 - No global 10,000-node WebGL physics simulation or graph editing.
 
-## 9. Exit Gate
-Local Graph renders accurately at depth 1 & 2, supports navigation, and passes accessibility checks.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified**:
+  - **Milestone 0 (`OQ-002`)**: Cytoscape.js evaluated against React Flow on a 40-node, 60-edge, 2-hop dataset and approved in `DEC-018`.
+  - **Milestone 1 (Backend)**: `GET /api/v1/pages/:id/graph?depth=1|2` (`page-graph.utils.ts`, `pages.dto.ts`, `pages.service.ts`, `pages.controller.ts`) with BFS traversal, directed edge preservation, active-only filtering (`deletedAt IS NULL`), workspace isolation, invalid-depth `400` rejection, deterministic 100-node cap + `truncated` flag, unit tests (`page-graph.utils.spec.ts`), and PostgreSQL integration tests (`pages.integration.spec.ts`).
+  - **Milestone 2 (Canvas)**: Lazy-loaded Cytoscape.js canvas (`LocalGraphCanvas.tsx`, `graphUtils.ts`) with Tavlo editorial palette, `concentric` layout, `1 hop`/`2 hops` toggle, `Re-center`, `Fit to View`, `Expand`, hover/selection highlighting, `prefers-reduced-motion` support, and Context Panel integration (`WorkspaceShellPage.tsx`).
+  - **Milestone 3 (Connections List)**: Accessible, Cytoscape-independent `ConnectionsList.tsx` grouped by hop distance with edge direction labels, `aria-live="polite"` announcements, and bidirectional selection sync with `LocalGraphCanvas`.
+  - **Milestone 4 (`/app/graph` Explorer)**: Dedicated authenticated `GraphExplorerPage.tsx` supporting `?center=<pageId>&depth=1|2`, default workspace center, graceful missing-page recovery, `Set as center` with browser back/forward history, and responsive desktop/mobile layout.
+  - **Verification**:
+    - `pnpm build`, `pnpm typecheck`, `pnpm lint` (0 errors), `pnpm format:check`: passed.
+    - `pnpm test`: `@tavlo/shared` 1 passed (1 file), `@tavlo/api` 20 passed (6 suites), `@tavlo/web` 28 passed (12 files).
+    - `test:integration`: 23 passed (5 suites).
+    - `pnpm test:e2e`: 17 passed (including Axe checks and 375px mobile checks).
+- **Blocked / Not started**: None. Phase 07 exit gate is satisfied.
 
 ## 10. Milestone 0 Evaluation Findings (`OQ-002`)
 - **Status**: Milestone 0 evaluation complete; Phase 07 production implementation (`GET /api/v1/pages/:id/graph`, Graph UI, Connections List) not started.

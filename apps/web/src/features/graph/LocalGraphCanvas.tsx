@@ -47,6 +47,7 @@ export function LocalGraphCanvas({
   onNavigateRef.current = onNavigateNode;
 
   const hasConnections = Boolean(graph && graph.edges.length > 0 && graph.nodes.length > 1);
+  const canRenderCanvas = !loading && !error && hasConnections;
   const activeCenterId = graph?.centerPageId ?? null;
   const effectiveSelectedId = selectedNodeId ?? activeCenterId;
 
@@ -55,10 +56,10 @@ export function LocalGraphCanvas({
     [graph, effectiveSelectedId],
   );
 
-  // Initialize Cytoscape instance once when canvas container is mounted
+  // Initialize Cytoscape instance when the live canvas container is mounted
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !hasConnections) {
+    if (!container || !canRenderCanvas) {
       if (cyRef.current) {
         cyRef.current.destroy();
         cyRef.current = null;
@@ -101,12 +102,12 @@ export function LocalGraphCanvas({
       cy.destroy();
       cyRef.current = null;
     };
-  }, [hasConnections]);
+  }, [canRenderCanvas]);
 
   // Update elements and run concentric layout when graph data changes
   useEffect(() => {
     const cy = cyRef.current;
-    if (!cy || !graph || !hasConnections) return;
+    if (!cy || !graph || !canRenderCanvas) return;
 
     const elements = buildCytoscapeElements(graph);
     const animate = !prefersReducedMotion();
@@ -129,12 +130,12 @@ export function LocalGraphCanvas({
       animationDuration: animate ? 220 : 0,
     });
     layout.run();
-  }, [graph, hasConnections]);
+  }, [graph, canRenderCanvas]);
 
   // Update highlight classes without recreating Cytoscape instance
   useEffect(() => {
     const cy = cyRef.current;
-    if (!cy || !graph || !hasConnections) return;
+    if (!cy || !graph || !canRenderCanvas) return;
 
     const focusId = hoveredNodeId ?? effectiveSelectedId;
     if (!focusId) return;
@@ -162,7 +163,7 @@ export function LocalGraphCanvas({
         }
       });
     });
-  }, [graph, hasConnections, hoveredNodeId, effectiveSelectedId]);
+  }, [graph, canRenderCanvas, hoveredNodeId, effectiveSelectedId]);
 
   const handleFitToView = () => {
     cyRef.current?.fit(undefined, 20);

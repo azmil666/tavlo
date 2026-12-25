@@ -3,6 +3,7 @@ import { AuthProvider } from './features/auth/AuthContext';
 import { ProtectedRoute, PublicOnlyRoute } from './features/auth/AuthGuards';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
+import { GraphExplorerPage } from './features/graph/GraphExplorerPage';
 import { MarketingPage } from './features/marketing/MarketingPage';
 import { TrashPage } from './features/pages/TrashPage';
 import { SettingsPage } from './features/settings/SettingsPage';
@@ -21,6 +22,7 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/app" element={<WorkspaceShellPage />} />
             <Route path="/app/pages/:pageId" element={<WorkspaceShellPage />} />
+            <Route path="/app/graph" element={<GraphExplorerPage />} />
             <Route path="/app/trash" element={<TrashPage />} />
             <Route path="/app/settings" element={<SettingsPage />} />
             <Route path="/app/*" element={<WorkspaceShellPage />} />
