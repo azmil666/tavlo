@@ -37,5 +37,11 @@ Implement secure user registration, login, logout, session management via `HttpO
 ## 8. Non-Goals
 - No OAuth/SSO, password-reset emails, or multi-user workspace invitations.
 
-## 9. Exit Gate
-All auth integration and E2E tests pass; `SessionAuthGuard` enforced on all protected routes.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified**:
+  - `AuthModule` & `AuthService` with Argon2id password hashing, 32-byte random session tokens, SHA-256 token hashing in PostgreSQL, 14-day sliding / 30-day absolute session policy (`OQ-005` / `DEC-013`), and `HttpOnly`, `SameSite=Lax`, `Secure` (prod) cookies.
+  - `POST /api/v1/auth/register` (atomic `User` + `Workspace` + `"Welcome to Tavlo"` starter page per `OQ-007` / `DEC-014` + `Session`), `login`, `logout`, `GET /api/v1/auth/me`, and `PATCH /api/v1/auth/me` (with password verification & revocation of other sessions on password change).
+  - `SessionAuthGuard`, `@CurrentAuth()`, `WorkspaceModule`, `GET /api/v1/workspace`, and `PATCH /api/v1/workspace` with strict owner-only isolation.
+  - Security hardening: `helmet` headers & CSP, `FRONTEND_ORIGIN` CORS allowlist, `CsrfOriginGuard` (`Origin`/`Referer` + `X-Requested-With`), and `AuthRateLimitGuard` (`429 RATE_LIMITED`).
+  - Frontend `AuthProvider`, `ProtectedRoute`, `PublicOnlyRoute`, `/login`, `/register`, `/app/settings`, and Playwright E2E + Axe verification across all Phase 01 & Phase 03 journeys.
+- **Blocked / Not started**: None. Phase 03 exit gate is satisfied.

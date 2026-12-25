@@ -4,6 +4,7 @@ import { ProtectedRoute, PublicOnlyRoute } from './features/auth/AuthGuards';
 import { LoginPage } from './features/auth/LoginPage';
 import { RegisterPage } from './features/auth/RegisterPage';
 import { MarketingPage } from './features/marketing/MarketingPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { WorkspaceShellPage } from './features/workspace/WorkspaceShellPage';
 
 export function App() {
@@ -18,6 +19,7 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/app" element={<WorkspaceShellPage />} />
+            <Route path="/app/settings" element={<SettingsPage />} />
             <Route path="/app/*" element={<WorkspaceShellPage />} />
           </Route>
         </Routes>

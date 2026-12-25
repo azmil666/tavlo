@@ -49,6 +49,28 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
   });
 
   test('Workspace shell renders 3 zones at 1440px and passes Axe', async ({ page }) => {
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          user: {
+            id: '11111111-1111-4111-8111-111111111111',
+            email: 'preview@tavlo.local',
+            displayName: 'Preview User',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          workspace: {
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Personal Workspace',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        }),
+      }),
+    );
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/app');
 
@@ -74,6 +96,28 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
   test('Workspace shell renders mobile drawers at 375px with no overflow and passes Axe', async ({
     page,
   }) => {
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          user: {
+            id: '11111111-1111-4111-8111-111111111111',
+            email: 'preview@tavlo.local',
+            displayName: 'Preview User',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+          workspace: {
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'Personal Workspace',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        }),
+      }),
+    );
+
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/app');
 
