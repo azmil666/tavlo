@@ -7,7 +7,7 @@ Execute the `OQ-002` 40-node graph library prototype (Cytoscape.js vs. React Flo
 
 ## 2. Prerequisites
 - **Phase 06** (`page_links` populated).
-- **Pre-implementation Gate**: Complete `OQ-002` 40-node, 2-hop prototype benchmarking Cytoscape.js vs. React Flow and record the approved choice in `DECISIONS.md`.
+- **Pre-implementation Gate (`OQ-002`)**: **Completed** (`DEC-018` — Cytoscape.js selected over React Flow after 40-node, 60-edge, 2-hop prototype evaluation).
 
 ## 3. Tasks
 1. Implement `GET /api/v1/pages/:id/graph?depth=1|2` with 100-node safety cap, active-page filtering (`deletedAt IS NULL`), and `hop` metadata.
@@ -39,3 +39,13 @@ Execute the `OQ-002` 40-node graph library prototype (Cytoscape.js vs. React Flo
 
 ## 9. Exit Gate
 Local Graph renders accurately at depth 1 & 2, supports navigation, and passes accessibility checks.
+
+## 10. Milestone 0 Evaluation Findings (`OQ-002`)
+- **Status**: Milestone 0 evaluation complete; Phase 07 production implementation (`GET /api/v1/pages/:id/graph`, Graph UI, Connections List) not started.
+- **Benchmark Setup**: Identical 40-node, 60-edge, 2-hop synthetic dataset with varying title lengths, 3 dense clusters, Tavlo palette (`#223A5E` center, `#FAF7F2`/`#F3EFE6` neighbors, `#C8BFA8` edges), `320px` panel width, Vite 6.4.6 production build, and headless Chromium (3 runs).
+- **Measured Results**:
+  - **Initial render + layout**: Cytoscape.js (`concentric` built-in) `57.8–77.0 ms` (median `57.8 ms`); React Flow (precomputed coordinates, no built-in layout engine) `21.4–35.0 ms` (median `21.9 ms`).
+  - **Neighbor highlight update**: Cytoscape.js `0.6 ms`; React Flow `0.0–0.1 ms` (memo computation).
+  - **Bundle size (with React 19 + ReactDOM baseline)**: Cytoscape.js `686.98 kB` JS (`218.04 kB` gzip, `0 kB` CSS); React Flow `423.56 kB` JS + `15.87 kB` CSS (`137.15 kB` gzip total, excluding a separate layout library).
+- **Accessibility & Fit**: Cytoscape.js renders to `<canvas>` (`0` focusable DOM elements inside canvas) and requires the synchronized **Connections List** for keyboard/SR navigation. React Flow exposes `40` focusable DOM node wrappers (`tabindex`), but rectangular node cards crowd `320px` panels and lack built-in force/concentric graph layouts.
+- **Decision**: Use **Cytoscape.js** (`DEC-018`) loaded via `React.lazy`, paired with the synchronized **Connections List**.

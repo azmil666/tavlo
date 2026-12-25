@@ -21,7 +21,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-002 — Local Graph Library: Cytoscape.js vs. React Flow
-- **Status**: `OPEN`
+- **Status**: `RESOLVED (Phase 07 Milestone 0)` — Approved **Cytoscape.js** (`DEC-018`) following the 40-node, 60-edge, 2-hop benchmark prototype (lazy-loaded via `React.lazy` and paired with the synchronized accessible **Connections List**).
 - **Why it matters**: The Local Knowledge Graph is a core differentiator ("Connecting" pillar). Switching graph libraries after building node/edge interactions and styling creates significant rework.
 - **Available alternatives**:
   1. **Cytoscape.js**: Dedicated graph/network visualization engine with built-in force-directed (`cose`/`fcose`) and concentric layouts.
