@@ -1,14 +1,18 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
-import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
+import { configureApp } from '../src/app.setup';
 
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   'postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test';
+
+const CSRF_HEADERS = {
+  Origin: 'http://localhost:5173',
+  'X-Requested-With': 'XMLHttpRequest',
+};
 
 function assertSafeTestDatabase(url: string): void {
   const parsed = new URL(url);
@@ -36,16 +40,7 @@ describe('Auth Endpoints (Integration)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication();
-    app.use(cookieParser());
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    app.useGlobalFilters(new HttpExceptionFilter());
+    configureApp(app);
     await app.init();
   });
 
@@ -62,6 +57,7 @@ describe('Auth Endpoints (Integration)', () => {
   it('registers a user atomically with 1 workspace, 1 Welcome to Tavlo page, and HttpOnly session cookie', async () => {
     const res = await request(app.getHttpServer())
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({
         email: '  Alice@Tavlo.Local ',
         password: 'super-secret-password',
@@ -90,11 +86,13 @@ describe('Auth Endpoints (Integration)', () => {
   it('returns 409 CONFLICT on duplicate email registration', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'dup@tavlo.local', password: 'super-secret-password' })
       .expect(201);
 
     const dupRes = await request(app.getHttpServer())
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'DUP@tavlo.local', password: 'super-secret-password' })
       .expect(409);
 
@@ -104,17 +102,20 @@ describe('Auth Endpoints (Integration)', () => {
   it('logs in with valid credentials, rejects invalid credentials with generic 401, and revokes on logout', async () => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'bob@tavlo.local', password: 'bob-password-123' })
       .expect(201);
 
     const badLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
       .send({ email: 'bob@tavlo.local', password: 'wrong-password' })
       .expect(401);
     expect(badLogin.body.error.message).toBe('Invalid email or password');
 
     const unknownLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
       .send({ email: 'nobody@tavlo.local', password: 'wrong-password' })
       .expect(401);
     expect(unknownLogin.body.error.message).toBe('Invalid email or password');
@@ -122,13 +123,14 @@ describe('Auth Endpoints (Integration)', () => {
     const agent = request.agent(app.getHttpServer());
     await agent
       .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
       .send({ email: 'bob@tavlo.local', password: 'bob-password-123' })
       .expect(200);
 
     const meRes = await agent.get('/api/v1/auth/me').expect(200);
     expect(meRes.body.user.email).toBe('bob@tavlo.local');
 
-    await agent.post('/api/v1/auth/logout').expect(204);
+    await agent.post('/api/v1/auth/logout').set(CSRF_HEADERS).expect(204);
     await agent.get('/api/v1/auth/me').expect(401);
   });
 
@@ -138,22 +140,26 @@ describe('Auth Endpoints (Integration)', () => {
 
     await agent1
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'carol@tavlo.local', password: 'initial-password-10' })
       .expect(201);
 
     await agent2
       .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
       .send({ email: 'carol@tavlo.local', password: 'initial-password-10' })
       .expect(200);
 
     // Wrong current password rejected
     await agent1
       .patch('/api/v1/auth/me')
+      .set(CSRF_HEADERS)
       .send({ currentPassword: 'wrong', newPassword: 'updated-password-10' })
       .expect(401);
 
     const updated = await agent1
       .patch('/api/v1/auth/me')
+      .set(CSRF_HEADERS)
       .send({
         displayName: '  Carol M  ',
         currentPassword: 'initial-password-10',

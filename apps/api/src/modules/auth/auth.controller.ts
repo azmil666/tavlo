@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import type { AuthSessionResponse, AuthUserDto } from '@tavlo/shared';
 import type { Request, Response } from 'express';
+import { AuthRateLimitGuard } from '../../common/guards/auth-rate-limit.guard';
 import { SESSION_COOKIE_NAME } from './auth.constants';
 import { AuthService, type ValidatedSessionContext } from './auth.service';
 import { CurrentAuth } from './decorators/current-auth.decorator';
@@ -23,6 +24,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(HttpStatus.CREATED)
   async register(
     @Body() dto: RegisterDto,
@@ -34,6 +36,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(AuthRateLimitGuard)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,

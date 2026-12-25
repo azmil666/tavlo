@@ -1,14 +1,18 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PrismaClient } from '@prisma/client';
-import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { HttpExceptionFilter } from '../src/common/filters/http-exception.filter';
+import { configureApp } from '../src/app.setup';
 
 const TEST_DATABASE_URL =
   process.env.TEST_DATABASE_URL ??
   'postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test';
+
+const CSRF_HEADERS = {
+  Origin: 'http://localhost:5173',
+  'X-Requested-With': 'XMLHttpRequest',
+};
 
 function assertSafeTestDatabase(url: string): void {
   const parsed = new URL(url);
@@ -36,16 +40,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication();
-    app.use(cookieParser());
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        forbidNonWhitelisted: true,
-        transform: true,
-      }),
-    );
-    app.useGlobalFilters(new HttpExceptionFilter());
+    configureApp(app);
     await app.init();
   });
 
@@ -63,6 +58,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
     await request(app.getHttpServer()).get('/api/v1/workspace').expect(401);
     await request(app.getHttpServer())
       .patch('/api/v1/workspace')
+      .set(CSRF_HEADERS)
       .send({ name: 'Hacked' })
       .expect(401);
   });
@@ -73,11 +69,13 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
 
     const regA = await agentA
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'usera@tavlo.local', password: 'password-user-a' })
       .expect(201);
 
     const regB = await agentB
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'userb@tavlo.local', password: 'password-user-b' })
       .expect(201);
 
@@ -87,6 +85,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
 
     const updatedA = await agentA
       .patch('/api/v1/workspace')
+      .set(CSRF_HEADERS)
       .send({ name: '  Research Studio  ' })
       .expect(200);
     expect(updatedA.body.name).toBe('Research Studio');
@@ -99,6 +98,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
     // Client-supplied ownerId/id rejected by strict DTO validation
     await agentB
       .patch('/api/v1/workspace')
+      .set(CSRF_HEADERS)
       .send({ name: 'Bypass', ownerId: regA.body.user.id })
       .expect(400);
   });
@@ -107,6 +107,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
     const agent = request.agent(app.getHttpServer());
     const reg = await agent
       .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
       .send({ email: 'expiry@tavlo.local', password: 'password-expiry-10' })
       .expect(201);
 
@@ -122,6 +123,7 @@ describe('Workspace & SessionAuthGuard (Integration)', () => {
     // Re-login and simulate 30-day absolute lifetime exceeded
     await agent
       .post('/api/v1/auth/login')
+      .set(CSRF_HEADERS)
       .send({ email: 'expiry@tavlo.local', password: 'password-expiry-10' })
       .expect(200);
 
