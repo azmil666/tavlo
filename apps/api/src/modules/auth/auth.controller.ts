@@ -8,13 +8,15 @@ import {
   Post,
   Req,
   Res,
-  UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import type { AuthSessionResponse, AuthUserDto } from '@tavlo/shared';
 import type { Request, Response } from 'express';
 import { SESSION_COOKIE_NAME } from './auth.constants';
-import { AuthService } from './auth.service';
+import { AuthService, type ValidatedSessionContext } from './auth.service';
+import { CurrentAuth } from './decorators/current-auth.decorator';
 import { LoginDto, RegisterDto, UpdateMeDto } from './dto/auth.dto';
+import { SessionAuthGuard } from './guards/session-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -53,20 +55,8 @@ export class AuthController {
   }
 
   @Get('me')
-  async getMe(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<AuthSessionResponse> {
-    const rawToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
-    const ctx = rawToken ? await this.authService.validateAndRefreshSession(rawToken) : null;
-    if (!ctx) {
-      if (rawToken) {
-        this.authService.clearSessionCookie(res);
-      }
-      throw new UnauthorizedException('Authentication required');
-    }
-
-    this.authService.setSessionCookie(res, rawToken!, ctx.expiresAt);
+  @UseGuards(SessionAuthGuard)
+  getMe(@CurrentAuth() ctx: ValidatedSessionContext): AuthSessionResponse {
     return {
       user: this.authService.toSafeUser(ctx.user),
       workspace: this.authService.toSafeWorkspace(ctx.workspace),
@@ -74,18 +64,11 @@ export class AuthController {
   }
 
   @Patch('me')
+  @UseGuards(SessionAuthGuard)
   async updateMe(
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
+    @CurrentAuth() ctx: ValidatedSessionContext,
     @Body() dto: UpdateMeDto,
   ): Promise<{ user: AuthUserDto }> {
-    const rawToken = req.cookies?.[SESSION_COOKIE_NAME] as string | undefined;
-    const ctx = rawToken ? await this.authService.validateAndRefreshSession(rawToken) : null;
-    if (!ctx) {
-      throw new UnauthorizedException('Authentication required');
-    }
-
-    this.authService.setSessionCookie(res, rawToken!, ctx.expiresAt);
     return this.authService.updateMe(ctx, dto);
   }
 }

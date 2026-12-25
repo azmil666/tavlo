@@ -1,0 +1,10 @@
+import { Transform } from 'class-transformer';
+import { IsString, MaxLength, MinLength } from 'class-validator';
+
+export class UpdateWorkspaceDto {
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1, { message: 'Workspace name cannot be empty' })
+  @MaxLength(120)
+  name!: string;
+}
