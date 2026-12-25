@@ -4,7 +4,7 @@
 
 Its core differentiator is helping individuals connect pages and rediscover information through **stable internal links**, **backlinks**, **local knowledge graph exploration**, and **fast full-text search**—without the bloat of a full Notion clone.
 
-> **Status**: Phase 01 implementation complete (monorepo foundation, design system tokens & UI primitives, marketing landing page `/`, and responsive 3-zone workspace shell `/app`). Domain database models, authentication, and TipTap editor begin in Phases 02–05.
+> **Status**: Phases 00–06 complete and verified (monorepo foundation, design system, PostgreSQL/Prisma schema, cookie-session authentication & workspace provisioning, nested page tree & Trash, TipTap rich-text editor & autosave, and `[[` internal linking & backlinks). Phase 07 (local knowledge graph) is next.
 
 ---
 

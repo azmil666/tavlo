@@ -36,5 +36,16 @@ Implement stable `[[` internal links (`internalLink` TipTap node storing `target
 ## 8. Non-Goals
 - No graph canvas visualization yet (Phase 07).
 
-## 9. Exit Gate
-Internal links and backlinks are bidirectional, rename-safe, and verified by integration and E2E tests.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified**:
+  - Custom TipTap `internalLink` node (`targetPageId`, `labelFallback`), `[[` suggestion trigger, keyboard navigation (`ArrowDown`, `ArrowUp`, `Enter`, `Escape`), live page filtering, and `Create "<query>"` on-the-fly page creation (`InternalLinkExtension.tsx`, `InternalLinkPopover.tsx`, `internalLinkUtils.ts`).
+  - Live title resolution from workspace page state, `(In Trash)` styling with restore/Trash prompt for soft-deleted targets, and graceful fallback for permanently deleted targets (`RichTextEditor.tsx`, `WorkspaceShellPage.tsx`).
+  - Transactional server-side `internalLink` validation, same-workspace target enforcement, deterministic `contextSnippet` extraction, and `page_links` synchronisation in `PATCH /api/v1/pages/:id` (`tiptap-content.utils.ts`, `pages.service.ts`).
+  - `GET /api/v1/pages/:id/backlinks` endpoint (`pages.controller.ts`, `pages.service.ts`) excluding soft-deleted source pages, and Backlinks Context Panel UI with count badge, loading/empty/error states, and live refresh (`WorkspaceShellPage.tsx`).
+  - Verification results:
+    - Unit tests (`pnpm test`): `@tavlo/shared` 1 passed (1 file), `@tavlo/api` 17 passed (5 suites), `@tavlo/web` 18 passed (9 files).
+    - PostgreSQL integration tests (`test:integration`): 22 passed (5 suites).
+    - Playwright E2E + Axe (`pnpm test:e2e`): 14 passed.
+    - `pnpm build`, `pnpm typecheck`, `pnpm lint` (0 errors), and `pnpm format:check` all passed.
+    - Manual verification completed.
+- **Blocked / Not started**: None. Phase 06 exit gate is satisfied.
