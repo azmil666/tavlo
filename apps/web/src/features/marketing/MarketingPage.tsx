@@ -2,8 +2,11 @@ import { TAVLO_PILLARS } from '@tavlo/shared';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRightIcon, PauseIcon, PlayIcon } from '../../components/ui/Icons';
+import { useOptionalAuth } from '../auth/AuthContext';
 
 export function MarketingPage() {
+  const auth = useOptionalAuth();
+  const isAuthenticated = auth?.status === 'authenticated';
   const [motionPaused, setMotionPaused] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return false;
@@ -57,20 +60,31 @@ export function MarketingPage() {
               to="/app"
               className="text-sm text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
             >
-              Workspace Shell
+              Workspace
             </Link>
-            <Link
-              to="/login"
-              className="text-sm font-medium text-ink transition-colors hover:text-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="inline-flex min-h-9 items-center rounded-md bg-indigo px-3.5 text-sm font-medium text-canvas transition-colors hover:bg-indigo-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
-            >
-              Get started
-            </Link>
+            {isAuthenticated ? (
+              <Link
+                to="/app"
+                className="inline-flex min-h-9 items-center rounded-md bg-indigo px-3.5 text-sm font-medium text-canvas transition-colors hover:bg-indigo-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
+              >
+                Open Workspace
+              </Link>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="text-sm font-medium text-ink transition-colors hover:text-indigo focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="inline-flex min-h-9 items-center rounded-md bg-indigo px-3.5 text-sm font-medium text-canvas transition-colors hover:bg-indigo-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
+                >
+                  Get started
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </header>

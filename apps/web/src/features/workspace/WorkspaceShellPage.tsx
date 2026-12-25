@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import {
@@ -13,12 +13,25 @@ import {
   TagIcon,
   XIcon,
 } from '../../components/ui/Icons';
+import { useOptionalAuth } from '../auth/AuthContext';
 
 export function WorkspaceShellPage() {
+  const auth = useOptionalAuth();
+  const navigate = useNavigate();
   const [leftOpenDesktop, setLeftOpenDesktop] = useState(true);
   const [rightOpenDesktop, setRightOpenDesktop] = useState(true);
   const [leftDrawerMobile, setLeftDrawerMobile] = useState(false);
   const [rightDrawerMobile, setRightDrawerMobile] = useState(false);
+
+  const workspaceName = auth?.workspace?.name ?? 'Personal Workspace';
+  const userLabel = auth?.user?.displayName ?? auth?.user?.email ?? 'Workspace Member';
+
+  const handleLogout = async () => {
+    if (auth) {
+      await auth.logout();
+      navigate('/login', { replace: true });
+    }
+  };
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-4">
@@ -34,7 +47,7 @@ export function WorkspaceShellPage() {
             </span>
             <div>
               <p className="font-serif text-sm font-semibold text-ink">Tavlo</p>
-              <p className="text-xs text-ink-secondary">Personal Workspace</p>
+              <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
             </div>
           </div>
           <button
@@ -107,13 +120,25 @@ export function WorkspaceShellPage() {
         </section>
       </div>
 
-      <div className="border-t border-hairline pt-3 text-xs text-ink-secondary">
-        <Link
-          to="/"
-          className="inline-flex min-h-8 items-center text-ink-secondary underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-indigo"
-        >
-          Back to landing page
-        </Link>
+      <div className="space-y-2 border-t border-hairline pt-3 text-xs text-ink-secondary">
+        <p className="truncate font-medium text-ink">{userLabel}</p>
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            to="/app/settings"
+            className="inline-flex min-h-8 items-center text-ink-secondary underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-indigo"
+          >
+            Settings
+          </Link>
+          {auth ? (
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex min-h-8 items-center text-ink-secondary underline-offset-4 hover:text-vermilion-text hover:underline focus-visible:outline-2 focus-visible:outline-indigo"
+            >
+              Sign out
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -227,7 +252,7 @@ export function WorkspaceShellPage() {
             {/* Breadcrumb Placeholder */}
             <nav aria-label="Breadcrumb" className="min-w-0 truncate text-xs text-ink-secondary">
               <ol className="flex items-center gap-1.5">
-                <li className="truncate">Personal Workspace</li>
+                <li className="truncate">{workspaceName}</li>
                 <li aria-hidden="true">/</li>
                 <li className="truncate font-medium text-ink">Getting Started</li>
               </ol>
