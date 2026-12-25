@@ -2,6 +2,7 @@ import type { PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { Dialog } from '../../components/ui/Dialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import {
   FileTextIcon,
@@ -65,11 +66,15 @@ export function WorkspaceShellPage() {
   const [pageLoading, setPageLoading] = useState(false);
   const [pageNotFound, setPageNotFound] = useState(false);
   const [toastError, setToastError] = useState<string | null>(null);
+  const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
+  const [reloadingConflict, setReloadingConflict] = useState(false);
 
   const {
     status: saveStatus,
+    errorMessage: saveErrorMessage,
     queueChange,
     flushNow,
+    retry,
     resetForPage,
   } = usePageAutosave({
     page: activePage,
@@ -150,7 +155,28 @@ export function WorkspaceShellPage() {
 
   const handleSelectPage = (id: string) => {
     setLeftDrawerMobile(false);
+    if (id !== pageId && (saveStatus === 'unsaved' || saveStatus === 'error')) {
+      flushNow();
+    }
     navigate(`/app/pages/${id}`);
+  };
+
+  const handleReloadAfterConflict = async () => {
+    if (!activePage) return;
+    setReloadingConflict(true);
+    try {
+      const res = await fetchPageById(activePage.id);
+      setActivePage(res.page);
+      setTitleDraft(res.page.title);
+      setEditorRevisionKey((k) => k + 1);
+      resetForPage(res.page);
+      setTreePages((prev) => updateNodeTitleInTree(prev, res.page.id, res.page.title));
+      setConflictDialogOpen(false);
+    } catch {
+      setToastError('Unable to reload latest page version.');
+    } finally {
+      setReloadingConflict(false);
+    }
   };
 
   const handleCreatePage = async (parentPageId: string | null) => {
@@ -255,6 +281,26 @@ export function WorkspaceShellPage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activePage, flushNow]);
+
+  // Warn before closing/reloading browser tab when unsaved changes exist
+  useEffect(() => {
+    const hasUnsaved =
+      activePage !== null &&
+      (saveStatus === 'unsaved' ||
+        saveStatus === 'saving' ||
+        saveStatus === 'error' ||
+        saveStatus === 'conflict');
+
+    if (!hasUnsaved) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [activePage, saveStatus]);
   const handleLogout = async () => {
     if (auth) {
       await auth.logout();
@@ -515,6 +561,32 @@ export function WorkspaceShellPage() {
               <Toast variant="error" title={toastError} onDismiss={() => setToastError(null)} />
             ) : null}
 
+            {activePage && saveStatus === 'error' ? (
+              <Toast
+                variant="error"
+                title="Save failed — Retry"
+                description={saveErrorMessage ?? 'Your local edits are preserved.'}
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => retry()}>
+                    Retry
+                  </Button>
+                }
+              />
+            ) : null}
+
+            {activePage && saveStatus === 'conflict' ? (
+              <Toast
+                variant="warning"
+                title="Version conflict detected"
+                description="This page was updated elsewhere. Your local edits are preserved and have not been overwritten."
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => setConflictDialogOpen(true)}>
+                    Reload server version
+                  </Button>
+                }
+              />
+            ) : null}
+
             {pageLoading ? (
               <div className="space-y-4">
                 <Skeleton className="h-9 w-2/3" />
@@ -615,6 +687,26 @@ export function WorkspaceShellPage() {
           </aside>
         </div>
       ) : null}
+
+      <Dialog
+        open={conflictDialogOpen}
+        onClose={() => setConflictDialogOpen(false)}
+        title="Reload server version?"
+        description="Reloading will discard your local unsaved changes on this page and load the latest saved version from the server."
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setConflictDialogOpen(false)}>
+            Keep local edits
+          </Button>
+          <Button
+            variant="danger"
+            loading={reloadingConflict}
+            onClick={() => void handleReloadAfterConflict()}
+          >
+            Discard local & reload
+          </Button>
+        </div>
+      </Dialog>
     </div>
   );
 }
