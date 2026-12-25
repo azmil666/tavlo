@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import type { PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import {
@@ -11,20 +12,193 @@ import {
   PlusIcon,
   SearchIcon,
   TagIcon,
+  TrashIcon,
   XIcon,
 } from '../../components/ui/Icons';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { Toast } from '../../components/ui/Toast';
+import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { SidebarPageTree } from '../pages/SidebarPageTree';
+import {
+  createPage,
+  fetchPageById,
+  fetchPageTree,
+  movePage,
+  softDeletePage,
+  updatePage,
+} from '../pages/pagesApi';
+
+function findFirstPageId(nodes: PageTreeNodeDto[]): string | null {
+  return nodes[0]?.id ?? null;
+}
+
+function updateNodeTitleInTree(
+  nodes: PageTreeNodeDto[],
+  pageId: string,
+  title: string,
+): PageTreeNodeDto[] {
+  return nodes.map((node) => ({
+    ...node,
+    title: node.id === pageId ? title : node.title,
+    children: updateNodeTitleInTree(node.children, pageId, title),
+  }));
+}
 
 export function WorkspaceShellPage() {
   const auth = useOptionalAuth();
   const navigate = useNavigate();
+  const { pageId } = useParams<{ pageId?: string }>();
+
   const [leftOpenDesktop, setLeftOpenDesktop] = useState(true);
   const [rightOpenDesktop, setRightOpenDesktop] = useState(true);
   const [leftDrawerMobile, setLeftDrawerMobile] = useState(false);
   const [rightDrawerMobile, setRightDrawerMobile] = useState(false);
 
+  const [treePages, setTreePages] = useState<PageTreeNodeDto[]>([]);
+  const [treeLoading, setTreeLoading] = useState(true);
+  const [activePage, setActivePage] = useState<PageSummaryDto | null>(null);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [pageNotFound, setPageNotFound] = useState(false);
+  const [toastError, setToastError] = useState<string | null>(null);
+
   const workspaceName = auth?.workspace?.name ?? 'Personal Workspace';
   const userLabel = auth?.user?.displayName ?? auth?.user?.email ?? 'Workspace Member';
+
+  const loadTree = useCallback(async () => {
+    setTreeLoading(true);
+    try {
+      const data = await fetchPageTree();
+      setTreePages(data.pages);
+      return data.pages;
+    } catch {
+      return [];
+    } finally {
+      setTreeLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadTree().then((pages) => {
+      if (!pageId && pages.length > 0) {
+        const firstId = findFirstPageId(pages);
+        if (firstId) {
+          navigate(`/app/pages/${firstId}`, { replace: true });
+        }
+      }
+    });
+  }, [loadTree, navigate, pageId]);
+
+  useEffect(() => {
+    if (!pageId) {
+      setActivePage(null);
+      setPageNotFound(false);
+      return;
+    }
+
+    let cancelled = false;
+    setPageLoading(true);
+    setPageNotFound(false);
+
+    void fetchPageById(pageId)
+      .then((res) => {
+        if (!cancelled) {
+          setActivePage(res.page);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setActivePage(null);
+          if (error instanceof ApiClientError && error.status === 404) {
+            setPageNotFound(true);
+          } else {
+            setToastError('Unable to load page.');
+          }
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setPageLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pageId]);
+
+  const handleSelectPage = (id: string) => {
+    setLeftDrawerMobile(false);
+    navigate(`/app/pages/${id}`);
+  };
+
+  const handleCreatePage = async (parentPageId: string | null) => {
+    setToastError(null);
+    try {
+      const { page } = await createPage({ title: 'Untitled', parentPageId });
+      await loadTree();
+      navigate(`/app/pages/${page.id}`);
+    } catch (error: unknown) {
+      setToastError(error instanceof ApiClientError ? error.message : 'Unable to create page.');
+    }
+  };
+
+  const handleRenamePage = async (id: string, newTitle: string) => {
+    setToastError(null);
+    const previousTree = treePages;
+    setTreePages((prev) => updateNodeTitleInTree(prev, id, newTitle));
+    try {
+      const current =
+        activePage && activePage.id === id ? activePage : (await fetchPageById(id)).page;
+      const { page } = await updatePage(id, {
+        title: newTitle,
+        expectedVersion: current.version,
+      });
+      if (activePage?.id === id) {
+        setActivePage(page);
+      }
+      await loadTree();
+    } catch (error: unknown) {
+      setTreePages(previousTree);
+      setToastError(error instanceof ApiClientError ? error.message : 'Unable to rename page.');
+    }
+  };
+
+  const handleMovePage = async (
+    id: string,
+    targetParentPageId: string | null,
+    sortOrder: number,
+  ) => {
+    setToastError(null);
+    const previousTree = treePages;
+    try {
+      await movePage(id, { parentPageId: targetParentPageId, sortOrder });
+      await loadTree();
+    } catch (error: unknown) {
+      setTreePages(previousTree);
+      setToastError(error instanceof ApiClientError ? error.message : 'Unable to move page.');
+    }
+  };
+
+  const handleDeletePage = async (id: string) => {
+    setToastError(null);
+    try {
+      await softDeletePage(id);
+      const updated = await loadTree();
+      if (pageId === id) {
+        const nextId = findFirstPageId(updated);
+        if (nextId) {
+          navigate(`/app/pages/${nextId}`, { replace: true });
+        } else {
+          navigate('/app', { replace: true });
+        }
+      }
+    } catch (error: unknown) {
+      setToastError(
+        error instanceof ApiClientError ? error.message : 'Unable to move page to Trash.',
+      );
+    }
+  };
 
   const handleLogout = async () => {
     if (auth) {
@@ -34,18 +208,17 @@ export function WorkspaceShellPage() {
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
+    <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-6">
-        {/* Branding & Workspace Identity */}
         <div className="flex items-center justify-between border-b border-hairline pb-3">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <span
-              className="inline-flex h-5 w-5 items-center justify-center border border-vermilion text-[10px] font-semibold text-vermilion-text"
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-vermilion text-[10px] font-semibold text-vermilion-text"
               aria-hidden="true"
             >
               T
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="font-serif text-sm font-semibold text-ink">Tavlo</p>
               <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
             </div>
@@ -60,7 +233,6 @@ export function WorkspaceShellPage() {
           </button>
         </div>
 
-        {/* Search Entry Point Placeholder */}
         <button
           type="button"
           className="flex min-h-10 w-full items-center justify-between rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
@@ -72,55 +244,49 @@ export function WorkspaceShellPage() {
           <kbd className="font-mono text-[11px] text-ink-muted">⌘K</kbd>
         </button>
 
-        {/* Pages Placeholder */}
-        <section aria-label="Pages">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-              Pages
-            </h2>
-            <span className="text-[11px] text-ink-muted">Phase 04</span>
-          </div>
-          <ul className="mt-2 space-y-1 text-sm">
-            <li>
-              <div className="flex items-center gap-2 rounded-md bg-tint-indigo px-2.5 py-1.5 font-medium text-indigo">
-                <FileTextIcon className="h-4 w-4 shrink-0" />
-                <span className="truncate">Getting Started</span>
-              </div>
-            </li>
-            <li className="px-2.5 py-1.5 text-xs text-ink-muted">
-              Nested page tree will appear here.
-            </li>
-          </ul>
-        </section>
+        <SidebarPageTree
+          pages={treePages}
+          loading={treeLoading}
+          activePageId={pageId}
+          onSelectPage={handleSelectPage}
+          onCreatePage={handleCreatePage}
+          onRenamePage={handleRenamePage}
+          onMovePage={handleMovePage}
+          onDeletePage={handleDeletePage}
+        />
 
-        {/* Collections Placeholder */}
         <section aria-label="Collections">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-              Collections
-            </h2>
-          </div>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
+            Collections
+          </h2>
           <div className="mt-2 flex items-center gap-2 px-2.5 py-1.5 text-xs text-ink-secondary">
             <FolderIcon className="h-3.5 w-3.5 shrink-0" />
             <span>No collections yet</span>
           </div>
         </section>
 
-        {/* Tags Placeholder */}
         <section aria-label="Tags">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-              Tags
-            </h2>
-          </div>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
+            Tags
+          </h2>
           <div className="mt-2 flex items-center gap-2 px-2.5 py-1.5 text-xs text-ink-secondary">
             <TagIcon className="h-3.5 w-3.5 shrink-0" />
             <span>No tags yet</span>
           </div>
         </section>
+
+        <div>
+          <Link
+            to="/app/trash"
+            className="flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+          >
+            <TrashIcon className="h-3.5 w-3.5 shrink-0" />
+            <span>Trash</span>
+          </Link>
+        </div>
       </div>
 
-      <div className="space-y-2 border-t border-hairline pt-3 text-xs text-ink-secondary">
+      <div className="mt-6 space-y-2 border-t border-hairline pt-3 text-xs text-ink-secondary">
         <p className="truncate font-medium text-ink">{userLabel}</p>
         <div className="flex items-center justify-between gap-2">
           <Link
@@ -178,8 +344,8 @@ export function WorkspaceShellPage() {
         <h3 className="text-xs font-semibold text-ink">Page Information</h3>
         <dl className="space-y-1.5 rounded-md border border-hairline bg-canvas p-3 text-xs">
           <div className="flex justify-between gap-2">
-            <dt className="text-ink-secondary">Status</dt>
-            <dd className="font-medium text-ink">Shell preview</dd>
+            <dt className="text-ink-secondary">Version</dt>
+            <dd className="font-medium text-ink">{activePage?.version ?? '—'}</dd>
           </div>
           <div className="flex justify-between gap-2">
             <dt className="text-ink-secondary">Editor</dt>
@@ -192,7 +358,6 @@ export function WorkspaceShellPage() {
 
   return (
     <div className="flex min-h-screen w-full overflow-x-hidden bg-canvas text-ink">
-      {/* Desktop Left Sidebar */}
       {leftOpenDesktop ? (
         <aside
           aria-label="Workspace navigation"
@@ -202,7 +367,6 @@ export function WorkspaceShellPage() {
         </aside>
       ) : null}
 
-      {/* Mobile Left Sidebar Drawer */}
       {leftDrawerMobile ? (
         <div
           className="fixed inset-0 z-40 flex lg:hidden"
@@ -221,12 +385,9 @@ export function WorkspaceShellPage() {
         </div>
       ) : null}
 
-      {/* Center Main Canvas */}
       <div className="flex min-w-0 flex-1 flex-col bg-canvas">
-        {/* Workspace Top Bar */}
         <header className="flex min-h-13 items-center justify-between gap-3 border-b border-hairline px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
-            {/* Mobile Sidebar Toggle */}
             <button
               type="button"
               onClick={() => setLeftDrawerMobile(true)}
@@ -236,7 +397,6 @@ export function WorkspaceShellPage() {
               <MenuIcon className="h-5 w-5" />
             </button>
 
-            {/* Desktop Sidebar Collapse Toggle */}
             <button
               type="button"
               onClick={() => setLeftOpenDesktop((prev) => !prev)}
@@ -249,22 +409,18 @@ export function WorkspaceShellPage() {
               <PanelLeftIcon className="h-4 w-4" />
             </button>
 
-            {/* Breadcrumb Placeholder */}
             <nav aria-label="Breadcrumb" className="min-w-0 truncate text-xs text-ink-secondary">
               <ol className="flex items-center gap-1.5">
                 <li className="truncate">{workspaceName}</li>
                 <li aria-hidden="true">/</li>
-                <li className="truncate font-medium text-ink">Getting Started</li>
+                <li className="truncate font-medium text-ink">
+                  {activePage?.title ?? (pageId ? 'Page' : 'Getting Started')}
+                </li>
               </ol>
             </nav>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden rounded-full border border-hairline bg-cream px-2.5 py-0.5 text-xs text-ink-secondary sm:inline-block">
-              Layout preview
-            </span>
-
-            {/* Mobile Context Drawer Toggle */}
             <button
               type="button"
               onClick={() => setRightDrawerMobile(true)}
@@ -274,7 +430,6 @@ export function WorkspaceShellPage() {
               <PanelRightIcon className="h-5 w-5" />
             </button>
 
-            {/* Desktop Context Panel Toggle */}
             <button
               type="button"
               onClick={() => setRightOpenDesktop((prev) => !prev)}
@@ -287,47 +442,78 @@ export function WorkspaceShellPage() {
           </div>
         </header>
 
-        {/* Calm Writing Surface (Flat canvas, no decorative grain or patterns) */}
         <main className="flex-1 px-4 py-8 sm:px-8 lg:py-12">
-          <div className="mx-auto max-w-[740px] space-y-8">
-            <div className="border-b border-hairline pb-5">
-              <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                Getting Started
-              </h1>
-              <p className="mt-2 text-xs text-ink-secondary">
-                Workspace shell placeholder · Structured editor arrives in Phase 05
-              </p>
-            </div>
+          <div className="mx-auto max-w-[740px] space-y-6">
+            {toastError ? (
+              <Toast variant="error" title={toastError} onDismiss={() => setToastError(null)} />
+            ) : null}
 
-            <EmptyState
-              icon={<FileTextIcon className="h-5 w-5" />}
-              title="Create your first connected page"
-              description="In Tavlo, every note lives in your personal workspace tree and connects to other ideas with stable internal links. Once page management and the editor are enabled in Phases 04–05, you will start writing right here."
-              action={
-                <Button variant="primary" size="md" disabled>
-                  <PlusIcon className="mr-1.5 inline h-4 w-4" />
-                  New page (Phase 04)
-                </Button>
-              }
-            />
+            {pageLoading ? (
+              <div className="space-y-4">
+                <Skeleton className="h-9 w-2/3" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+            ) : pageNotFound ? (
+              <EmptyState
+                icon={<FileTextIcon className="h-5 w-5" />}
+                title="Page not found"
+                description="This page does not exist or was moved to Trash."
+                action={
+                  <Button variant="primary" onClick={() => navigate('/app')}>
+                    Back to workspace
+                  </Button>
+                }
+              />
+            ) : activePage ? (
+              <>
+                <div className="border-b border-hairline pb-5">
+                  <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                    {activePage.title}
+                  </h1>
+                  <p className="mt-2 text-xs text-ink-secondary">
+                    Version {activePage.version} · Rich-text editor arrives in Phase 05
+                  </p>
+                </div>
 
-            <section
-              aria-label="Editor surface placeholder"
-              className="rounded-lg border border-dashed border-border-strong bg-canvas p-6"
-            >
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-                Editor Surface Placeholder
-              </p>
-              <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-secondary">
-                This central column stays flat, quiet, and constrained to 65–72 characters per line
-                for comfortable long-form reading and writing.
-              </p>
-            </section>
+                <section
+                  aria-label="Editor surface placeholder"
+                  className="rounded-lg border border-hairline bg-cream/40 p-6"
+                >
+                  <p className="max-w-[65ch] text-sm leading-relaxed text-ink-secondary">
+                    {activePage.contentText ||
+                      'This page is ready for structured rich-text editing in Phase 05.'}
+                  </p>
+                </section>
+              </>
+            ) : (
+              <>
+                <div className="border-b border-hairline pb-5">
+                  <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                    Getting Started
+                  </h1>
+                  <p className="mt-2 text-xs text-ink-secondary">
+                    Your personal knowledge workspace
+                  </p>
+                </div>
+
+                <EmptyState
+                  icon={<FileTextIcon className="h-5 w-5" />}
+                  title="Create your first connected page"
+                  description="Organise your notes into nested pages in the sidebar, rename them inline, or move them anywhere in your workspace tree."
+                  action={
+                    <Button variant="primary" size="md" onClick={() => void handleCreatePage(null)}>
+                      <PlusIcon className="mr-1.5 inline h-4 w-4" />
+                      New page
+                    </Button>
+                  }
+                />
+              </>
+            )}
           </div>
         </main>
       </div>
 
-      {/* Desktop Right Context Panel */}
       {rightOpenDesktop ? (
         <aside
           aria-label="Page context"
@@ -337,7 +523,6 @@ export function WorkspaceShellPage() {
         </aside>
       ) : null}
 
-      {/* Mobile Right Context Drawer */}
       {rightDrawerMobile ? (
         <div
           className="fixed inset-0 z-40 flex justify-end lg:hidden"

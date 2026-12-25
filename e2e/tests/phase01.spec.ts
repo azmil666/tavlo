@@ -5,6 +5,14 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
   test('Marketing page renders at 1440px with no horizontal overflow and passes Axe', async ({
     page,
   }) => {
+    await page.route('**/api/v1/pages/tree', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ pages: [] }),
+      }),
+    );
+
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
 
@@ -34,6 +42,14 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/api/v1/pages/tree', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ pages: [] }),
+      }),
+    );
+
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
 
@@ -68,6 +84,14 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
             updatedAt: '2026-01-01T00:00:00.000Z',
           },
         }),
+      }),
+    );
+
+    await page.route('**/api/v1/pages/tree', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ pages: [] }),
       }),
     );
 
@@ -115,6 +139,14 @@ test.describe('Phase 01 — Marketing & Workspace Shell', () => {
             updatedAt: '2026-01-01T00:00:00.000Z',
           },
         }),
+      }),
+    );
+
+    await page.route('**/api/v1/pages/tree', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ pages: [] }),
       }),
     );
 

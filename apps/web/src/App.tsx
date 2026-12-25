@@ -19,6 +19,7 @@ export function App() {
           </Route>
           <Route element={<ProtectedRoute />}>
             <Route path="/app" element={<WorkspaceShellPage />} />
+            <Route path="/app/pages/:pageId" element={<WorkspaceShellPage />} />
             <Route path="/app/settings" element={<SettingsPage />} />
             <Route path="/app/*" element={<WorkspaceShellPage />} />
           </Route>
