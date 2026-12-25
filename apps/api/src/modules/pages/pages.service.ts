@@ -1,8 +1,27 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Page } from '@prisma/client';
-import type { PageDetailResponse, PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, type Page } from '@prisma/client';
+import type {
+  PageDetailResponse,
+  PageSummaryDto,
+  PageTreeNodeDto,
+  TrashedPageDto,
+} from '@tavlo/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-import { buildPageTree } from './page-tree.utils';
+import type { CreatePageDto, MovePageDto, UpdatePageDto } from './dto/pages.dto';
+import {
+  MAX_PAGE_DEPTH,
+  buildChildrenMap,
+  buildPageTree,
+  collectDescendantIds,
+  getPageDepth,
+  validateMoveDepth,
+  wouldCreateCycle,
+} from './page-tree.utils';
 
 @Injectable()
 export class PagesService {
@@ -50,6 +69,31 @@ export class PagesService {
     return { pages: buildPageTree(rows) };
   }
 
+  async getTrash(workspaceId: string): Promise<{ pages: TrashedPageDto[] }> {
+    const rows = await this.prisma.page.findMany({
+      where: {
+        workspaceId,
+        deletedAt: { not: null },
+      },
+      orderBy: { deletedAt: 'desc' },
+      select: {
+        id: true,
+        parentPageId: true,
+        title: true,
+        deletedAt: true,
+      },
+    });
+
+    return {
+      pages: rows.map((row) => ({
+        id: row.id,
+        parentPageId: row.parentPageId,
+        title: row.title,
+        deletedAt: row.deletedAt!.toISOString(),
+      })),
+    };
+  }
+
   async getPageById(
     workspaceId: string,
     pageId: string,
@@ -72,5 +116,279 @@ export class PagesService {
       tags: [],
       collections: [],
     };
+  }
+
+  async createPage(workspaceId: string, dto: CreatePageDto): Promise<{ page: PageSummaryDto }> {
+    const title = dto.title ?? 'Untitled';
+    const parentPageId = dto.parentPageId ?? null;
+    const contentJson = (dto.contentJson ?? { type: 'doc', content: [] }) as Prisma.InputJsonValue;
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      if (parentPageId) {
+        const activePages = await tx.page.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: { id: true, parentPageId: true },
+        });
+        const pagesById = new Map(activePages.map((p) => [p.id, p]));
+        if (!pagesById.has(parentPageId)) {
+          throw new BadRequestException('Parent page does not exist in this workspace');
+        }
+        const parentDepth = getPageDepth(pagesById, parentPageId);
+        if (parentDepth + 1 > MAX_PAGE_DEPTH) {
+          throw new BadRequestException(
+            `Maximum page nesting depth of ${MAX_PAGE_DEPTH} levels exceeded`,
+          );
+        }
+      }
+
+      const maxSort = await tx.page.aggregate({
+        where: { workspaceId, parentPageId, deletedAt: null },
+        _max: { sortOrder: true },
+      });
+      const sortOrder = (maxSort._max.sortOrder ?? -1) + 1;
+
+      return tx.page.create({
+        data: {
+          workspaceId,
+          parentPageId,
+          sortOrder,
+          title,
+          contentJson,
+          contentText: '',
+        },
+      });
+    });
+
+    return { page: this.toPageSummary(created) };
+  }
+
+  async updatePage(
+    workspaceId: string,
+    pageId: string,
+    dto: UpdatePageDto,
+  ): Promise<{ page: PageSummaryDto }> {
+    const existing = await this.prisma.page.findFirst({
+      where: { id: pageId, workspaceId, deletedAt: null },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Page not found');
+    }
+
+    if (existing.version !== dto.expectedVersion) {
+      throw new ConflictException('Page has been modified by another session');
+    }
+
+    const updated = await this.prisma.page.update({
+      where: { id: existing.id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title } : {}),
+        ...(dto.isArchived !== undefined ? { isArchived: dto.isArchived } : {}),
+        version: { increment: 1 },
+      },
+    });
+
+    return { page: this.toPageSummary(updated) };
+  }
+
+  async movePage(
+    workspaceId: string,
+    pageId: string,
+    dto: MovePageDto,
+  ): Promise<{ page: PageSummaryDto }> {
+    const moved = await this.prisma.$transaction(async (tx) => {
+      const activePages = await tx.page.findMany({
+        where: { workspaceId, deletedAt: null },
+        select: { id: true, parentPageId: true, sortOrder: true, createdAt: true },
+      });
+
+      const pagesById = new Map(activePages.map((p) => [p.id, p]));
+      const targetPage = pagesById.get(pageId);
+      if (!targetPage) {
+        throw new NotFoundException('Page not found');
+      }
+
+      if (dto.parentPageId !== null && !pagesById.has(dto.parentPageId)) {
+        throw new BadRequestException('Target parent page does not exist in this workspace');
+      }
+
+      if (wouldCreateCycle(pagesById, pageId, dto.parentPageId)) {
+        throw new BadRequestException('Cannot move a page into itself or one of its descendants');
+      }
+
+      const childrenMap = buildChildrenMap(activePages);
+      const depthCheck = validateMoveDepth(
+        pagesById,
+        childrenMap,
+        pageId,
+        dto.parentPageId,
+        MAX_PAGE_DEPTH,
+      );
+      if (!depthCheck.valid) {
+        throw new BadRequestException(
+          `Move would exceed maximum page nesting depth of ${MAX_PAGE_DEPTH} levels`,
+        );
+      }
+
+      // Re-index siblings in the destination parent so sortOrder stays clean and deterministic
+      const destinationSiblings = activePages
+        .filter((p) => p.parentPageId === dto.parentPageId && p.id !== pageId)
+        .sort((a, b) => {
+          if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+          return a.createdAt.getTime() - b.createdAt.getTime();
+        });
+
+      const clampedIndex = Math.min(Math.max(dto.sortOrder, 0), destinationSiblings.length);
+      const reorderedIds = destinationSiblings.map((s) => s.id);
+      reorderedIds.splice(clampedIndex, 0, pageId);
+
+      for (let i = 0; i < reorderedIds.length; i += 1) {
+        const siblingId = reorderedIds[i]!;
+        if (siblingId === pageId) continue;
+        await tx.page.update({
+          where: { id: siblingId },
+          data: { sortOrder: i },
+        });
+      }
+
+      return tx.page.update({
+        where: { id: pageId },
+        data: {
+          parentPageId: dto.parentPageId,
+          sortOrder: clampedIndex,
+        },
+      });
+    });
+
+    return { page: this.toPageSummary(moved) };
+  }
+
+  async softDeletePage(workspaceId: string, pageId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const activePages = await tx.page.findMany({
+        where: { workspaceId, deletedAt: null },
+        select: { id: true, parentPageId: true },
+      });
+
+      const target = activePages.find((p) => p.id === pageId);
+      if (!target) {
+        throw new NotFoundException('Page not found');
+      }
+
+      const activeChildrenMap = buildChildrenMap(activePages);
+      const activeDescendantIds = collectDescendantIds(activeChildrenMap, pageId);
+      const deletedAt = new Date();
+
+      await tx.page.updateMany({
+        where: {
+          workspaceId,
+          id: { in: [pageId, ...activeDescendantIds] },
+          deletedAt: null,
+        },
+        data: { deletedAt },
+      });
+    });
+  }
+
+  async restorePage(workspaceId: string, pageId: string): Promise<{ page: PageSummaryDto }> {
+    const restored = await this.prisma.$transaction(async (tx) => {
+      const allPages = await tx.page.findMany({
+        where: { workspaceId },
+        select: { id: true, parentPageId: true, deletedAt: true },
+      });
+
+      const pagesById = new Map(allPages.map((p) => [p.id, p]));
+      const target = pagesById.get(pageId);
+      if (!target) {
+        throw new NotFoundException('Page not found');
+      }
+      if (!target.deletedAt) {
+        throw new BadRequestException('Page is not in Trash');
+      }
+
+      const targetDeletedAtMs = target.deletedAt.getTime();
+      const childrenMap = buildChildrenMap(allPages);
+
+      // Restore target + only descendants that share the exact recursive deletion timestamp
+      const idsToRestore: string[] = [pageId];
+      const queue: string[] = [...(childrenMap.get(pageId) ?? [])];
+      const visited = new Set<string>([pageId]);
+
+      while (queue.length > 0) {
+        const childId = queue.shift()!;
+        if (visited.has(childId)) continue;
+        visited.add(childId);
+
+        const child = pagesById.get(childId);
+        if (child?.deletedAt && child.deletedAt.getTime() === targetDeletedAtMs) {
+          idsToRestore.push(childId);
+          for (const grandChildId of childrenMap.get(childId) ?? []) {
+            if (!visited.has(grandChildId)) {
+              queue.push(grandChildId);
+            }
+          }
+        }
+      }
+
+      // If original parent is deleted or unavailable, promote restored page to root
+      const parent = target.parentPageId ? pagesById.get(target.parentPageId) : null;
+      const shouldPromoteToRoot = !parent || parent.deletedAt !== null;
+
+      await tx.page.updateMany({
+        where: {
+          workspaceId,
+          id: { in: idsToRestore },
+        },
+        data: { deletedAt: null },
+      });
+
+      if (shouldPromoteToRoot && target.parentPageId !== null) {
+        return tx.page.update({
+          where: { id: pageId },
+          data: { parentPageId: null },
+        });
+      }
+
+      return tx.page.findUniqueOrThrow({ where: { id: pageId } });
+    });
+
+    return { page: this.toPageSummary(restored) };
+  }
+
+  async permanentDeletePage(workspaceId: string, pageId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const allPages = await tx.page.findMany({
+        where: { workspaceId },
+        select: { id: true, parentPageId: true, deletedAt: true },
+      });
+
+      const pagesById = new Map(allPages.map((p) => [p.id, p]));
+      const target = pagesById.get(pageId);
+      if (!target) {
+        throw new NotFoundException('Page not found');
+      }
+      if (!target.deletedAt) {
+        throw new BadRequestException('Page must be moved to Trash before permanent deletion');
+      }
+
+      const childrenMap = buildChildrenMap(allPages);
+      const descendantIds = collectDescendantIds(childrenMap, pageId);
+
+      for (const descId of descendantIds) {
+        const desc = pagesById.get(descId);
+        if (desc && desc.deletedAt === null) {
+          throw new BadRequestException(
+            'Cannot permanently delete a page while any descendant is still active',
+          );
+        }
+      }
+
+      await tx.page.deleteMany({
+        where: {
+          workspaceId,
+          id: { in: [pageId, ...descendantIds] },
+        },
+      });
+    });
   }
 }

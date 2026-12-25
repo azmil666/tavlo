@@ -1,0 +1,316 @@
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { PrismaClient } from '@prisma/client';
+import request from 'supertest';
+import { AppModule } from '../src/app.module';
+import { configureApp } from '../src/app.setup';
+
+const TEST_DATABASE_URL =
+  process.env.TEST_DATABASE_URL ??
+  'postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test';
+
+const CSRF_HEADERS = {
+  Origin: 'http://localhost:5173',
+  'X-Requested-With': 'XMLHttpRequest',
+};
+
+function assertSafeTestDatabase(url: string): void {
+  const parsed = new URL(url);
+  const dbName = parsed.pathname.replace(/^\//, '');
+  if (!dbName.endsWith('_test')) {
+    throw new Error(`Refusing to run destructive tests on non-test DB "${dbName}"`);
+  }
+}
+
+describe('Pages & Tree Management (Integration)', () => {
+  let app: INestApplication;
+  let prisma: PrismaClient;
+
+  beforeAll(async () => {
+    assertSafeTestDatabase(TEST_DATABASE_URL);
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    process.env.FRONTEND_ORIGIN = 'http://localhost:5173';
+    process.env.AUTH_RATE_LIMIT_MAX = '200';
+
+    prisma = new PrismaClient({
+      datasources: { db: { url: TEST_DATABASE_URL } },
+    });
+    await prisma.$connect();
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+  });
+
+  beforeEach(async () => {
+    assertSafeTestDatabase(TEST_DATABASE_URL);
+    await prisma.user.deleteMany();
+  });
+
+  afterAll(async () => {
+    delete process.env.AUTH_RATE_LIMIT_MAX;
+    await app.close();
+    await prisma.$disconnect();
+  });
+
+  async function registerAgent(email: string) {
+    const agent = request.agent(app.getHttpServer());
+    const res = await agent
+      .post('/api/v1/auth/register')
+      .set(CSRF_HEADERS)
+      .send({ email, password: 'strong-password-10' })
+      .expect(201);
+    return { agent, user: res.body.user, workspace: res.body.workspace };
+  }
+
+  it('creates nested pages, renames with optimistic concurrency, and builds hierarchical tree', async () => {
+    const { agent } = await registerAgent('tree@tavlo.local');
+
+    const rootRes = await agent
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: '  Projects  ' })
+      .expect(201);
+    const rootId = rootRes.body.page.id as string;
+    expect(rootRes.body.page.title).toBe('Projects');
+
+    const childRes = await agent
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'Tavlo Roadmap', parentPageId: rootId })
+      .expect(201);
+    const childId = childRes.body.page.id as string;
+
+    // Rename child
+    const renamed = await agent
+      .patch(`/api/v1/pages/${childId}`)
+      .set(CSRF_HEADERS)
+      .send({ title: 'Tavlo MVP', expectedVersion: 1 })
+      .expect(200);
+    expect(renamed.body.page.title).toBe('Tavlo MVP');
+    expect(renamed.body.page.version).toBe(2);
+
+    // Stale version conflict
+    await agent
+      .patch(`/api/v1/pages/${childId}`)
+      .set(CSRF_HEADERS)
+      .send({ title: 'Stale', expectedVersion: 1 })
+      .expect(409);
+
+    const treeRes = await agent.get('/api/v1/pages/tree').expect(200);
+    const projectsNode = treeRes.body.pages.find((p: { id: string }) => p.id === rootId);
+    expect(projectsNode).toBeDefined();
+    expect(projectsNode.children).toHaveLength(1);
+    expect(projectsNode.children[0].title).toBe('Tavlo MVP');
+  });
+
+  it('prevents self-cycles, descendant cycles, and enforces 10-level max nesting depth', async () => {
+    const { agent } = await registerAgent('depth@tavlo.local');
+
+    // Create a chain of 10 pages (depth 1..10)
+    let parentId: string | null = null;
+    const chainIds: string[] = [];
+    for (let i = 1; i <= 10; i += 1) {
+      const res = await agent
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: `Level ${i}`, parentPageId: parentId })
+        .expect(201);
+      parentId = res.body.page.id as string;
+      chainIds.push(parentId);
+    }
+
+    // Creating an 11th level fails
+    const eleventh = await agent
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'Level 11', parentPageId: chainIds[9] })
+      .expect(400);
+    expect(eleventh.body.error.code).toBe('VALIDATION_ERROR');
+
+    // Self-cycle fails
+    await agent
+      .post(`/api/v1/pages/${chainIds[0]}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: chainIds[0], sortOrder: 0 })
+      .expect(400);
+
+    // Descendant cycle fails (move root under its grandchild)
+    await agent
+      .post(`/api/v1/pages/${chainIds[0]}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: chainIds[2], sortOrder: 0 })
+      .expect(400);
+
+    // Create a 2-level subtree (subRoot -> subChild) and try moving under Level 9 (9 + 2 = 11 -> rejected)
+    const subRoot = await agent
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'SubRoot' })
+      .expect(201);
+    await agent
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'SubChild', parentPageId: subRoot.body.page.id })
+      .expect(201);
+
+    await agent
+      .post(`/api/v1/pages/${subRoot.body.page.id}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: chainIds[8], sortOrder: 0 })
+      .expect(400);
+
+    // Moving subRoot (height 2) under Level 8 (8 + 2 = 10 -> allowed)
+    await agent
+      .post(`/api/v1/pages/${subRoot.body.page.id}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: chainIds[7], sortOrder: 0 })
+      .expect(200);
+  });
+
+  it('recursively soft-deletes subtree, restores subtree preserving hierarchy, excludes previously trashed descendants, and promotes to root when parent stays deleted', async () => {
+    const { agent } = await registerAgent('restore@tavlo.local');
+
+    const parent = (
+      await agent.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Parent' }).expect(201)
+    ).body.page;
+    const childA = (
+      await agent
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Child A', parentPageId: parent.id })
+        .expect(201)
+    ).body.page;
+    const grandchildA = (
+      await agent
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Grandchild A', parentPageId: childA.id })
+        .expect(201)
+    ).body.page;
+    const preTrashedChild = (
+      await agent
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Pre-Trashed Child', parentPageId: parent.id })
+        .expect(201)
+    ).body.page;
+
+    // Soft-delete preTrashedChild earlier
+    await agent.delete(`/api/v1/pages/${preTrashedChild.id}`).set(CSRF_HEADERS).expect(204);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+
+    // Recursively soft-delete parent -> cascades to childA & grandchildA with shared deletedAt
+    await agent.delete(`/api/v1/pages/${parent.id}`).set(CSRF_HEADERS).expect(204);
+
+    // Active tree has only starter Welcome page
+    const treeAfterDelete = await agent.get('/api/v1/pages/tree').expect(200);
+    expect(treeAfterDelete.body.pages.map((p: { title: string }) => p.title)).toEqual([
+      'Welcome to Tavlo',
+    ]);
+
+    // Trash contains all 4 deleted pages
+    const trashRes = await agent.get('/api/v1/pages/trash').expect(200);
+    expect(trashRes.body.pages).toHaveLength(4);
+
+    // Restore parent -> restores parent, childA, grandchildA with preserved hierarchy,
+    // while leaving preTrashedChild in Trash
+    await agent.post(`/api/v1/pages/${parent.id}/restore`).set(CSRF_HEADERS).expect(200);
+
+    const treeAfterRestore = await agent.get('/api/v1/pages/tree').expect(200);
+    const restoredParent = treeAfterRestore.body.pages.find(
+      (p: { id: string }) => p.id === parent.id,
+    );
+    expect(restoredParent).toBeDefined();
+    expect(restoredParent.children).toHaveLength(1);
+    expect(restoredParent.children[0].id).toBe(childA.id);
+    expect(restoredParent.children[0].children[0].id).toBe(grandchildA.id);
+
+    const trashAfterRestore = await agent.get('/api/v1/pages/trash').expect(200);
+    expect(trashAfterRestore.body.pages.map((p: { id: string }) => p.id)).toEqual([
+      preTrashedChild.id,
+    ]);
+
+    // Restore preTrashedChild while its parent is active -> keeps parent,
+    // then delete parent again and restore childA alone -> promotes childA to root
+    await agent.delete(`/api/v1/pages/${parent.id}`).set(CSRF_HEADERS).expect(204);
+    const restoredChildAlone = await agent
+      .post(`/api/v1/pages/${childA.id}/restore`)
+      .set(CSRF_HEADERS)
+      .expect(200);
+    expect(restoredChildAlone.body.page.parentPageId).toBeNull();
+  });
+
+  it('enforces recursive permanent deletion rules, dependent cleanup, and cross-user IDOR isolation', async () => {
+    const { agent: agentA, workspace: wsA } = await registerAgent('ownera@tavlo.local');
+    const { agent: agentB } = await registerAgent('ownerb@tavlo.local');
+
+    const leaf = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Leaf' }).expect(201)
+    ).body.page;
+    await agentA.delete(`/api/v1/pages/${leaf.id}`).set(CSRF_HEADERS).expect(204);
+    await agentA.delete(`/api/v1/pages/${leaf.id}/permanent`).set(CSRF_HEADERS).expect(204);
+    expect(await prisma.page.findUnique({ where: { id: leaf.id } })).toBeNull();
+
+    // Subtree permanent deletion & active-descendant rejection
+    const parent = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Parent' }).expect(201)
+    ).body.page;
+    const child = (
+      await agentA
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Child', parentPageId: parent.id })
+        .expect(201)
+    ).body.page;
+
+    // Add dependent revision & link to verify cascade cleanup
+    await prisma.pageRevision.create({
+      data: {
+        pageId: child.id,
+        title: 'Child',
+        contentJson: { type: 'doc', content: [] },
+        reason: 'manual',
+      },
+    });
+    await prisma.pageLink.create({
+      data: {
+        workspaceId: wsA.id,
+        sourcePageId: parent.id,
+        targetPageId: child.id,
+      },
+    });
+
+    // Cannot permanently delete an active page
+    await agentA.delete(`/api/v1/pages/${parent.id}/permanent`).set(CSRF_HEADERS).expect(400);
+
+    // Soft-delete parent + child, then restore child so parent is trashed while child is active
+    await agentA.delete(`/api/v1/pages/${parent.id}`).set(CSRF_HEADERS).expect(204);
+    await agentA.post(`/api/v1/pages/${child.id}/restore`).set(CSRF_HEADERS).expect(200);
+    // Re-attach child under parent in DB to simulate trashed parent with active child
+    await prisma.page.update({ where: { id: child.id }, data: { parentPageId: parent.id } });
+    await agentA.delete(`/api/v1/pages/${parent.id}/permanent`).set(CSRF_HEADERS).expect(400);
+
+    // Cross-user IDOR isolation
+    await agentB.get(`/api/v1/pages/${parent.id}`).expect(404);
+    await agentB
+      .patch(`/api/v1/pages/${child.id}`)
+      .set(CSRF_HEADERS)
+      .send({ title: 'Hijack', expectedVersion: 1 })
+      .expect(404);
+    await agentB.delete(`/api/v1/pages/${parent.id}/permanent`).set(CSRF_HEADERS).expect(404);
+
+    // Now soft-delete child as well and permanently delete entire subtree
+    await agentA.delete(`/api/v1/pages/${child.id}`).set(CSRF_HEADERS).expect(204);
+    await agentA.delete(`/api/v1/pages/${parent.id}/permanent`).set(CSRF_HEADERS).expect(204);
+
+    expect(await prisma.page.findUnique({ where: { id: parent.id } })).toBeNull();
+    expect(await prisma.page.findUnique({ where: { id: child.id } })).toBeNull();
+    expect(await prisma.pageRevision.count({ where: { pageId: child.id } })).toBe(0);
+    expect(await prisma.pageLink.count({ where: { workspaceId: wsA.id } })).toBe(0);
+  });
+});
