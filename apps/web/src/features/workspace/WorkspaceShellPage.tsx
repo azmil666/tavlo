@@ -1,8 +1,10 @@
 import type {
   BacklinkDto,
+  CollectionDto,
   PageGraphResponse,
   PageSummaryDto,
   PageTreeNodeDto,
+  TagDto,
 } from '@tavlo/shared';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -42,6 +44,8 @@ import {
   softDeletePage,
   updatePage,
 } from '../pages/pagesApi';
+import { PageMetadataStrip } from '../taxonomy/PageMetadataStrip';
+import { fetchCollections, fetchTags } from '../taxonomy/taxonomyApi';
 
 const LocalGraphCanvas = lazy(() => import('../graph/LocalGraphCanvas'));
 
@@ -106,8 +110,22 @@ export function WorkspaceShellPage() {
   const [graphLoading, setGraphLoading] = useState(false);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string | null>(null);
+  const [availableTags, setAvailableTags] = useState<TagDto[]>([]);
+  const [availableCollections, setAvailableCollections] = useState<CollectionDto[]>([]);
+  const [pageTags, setPageTags] = useState<Array<{ id: string; name: string }>>([]);
+  const [pageCollections, setPageCollections] = useState<Array<{ id: string; name: string }>>([]);
 
   const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
+
+  const loadTaxonomy = useCallback(async () => {
+    const [tagsRes, colsRes] = await Promise.allSettled([fetchTags(), fetchCollections()]);
+    if (tagsRes.status === 'fulfilled') {
+      setAvailableTags(tagsRes.value.tags);
+    }
+    if (colsRes.status === 'fulfilled') {
+      setAvailableCollections(colsRes.value.collections);
+    }
+  }, []);
 
   const loadBacklinks = useCallback(async (targetId: string) => {
     setBacklinksLoading(true);
@@ -176,6 +194,10 @@ export function WorkspaceShellPage() {
   }, []);
 
   useEffect(() => {
+    void loadTaxonomy();
+  }, [loadTaxonomy]);
+
+  useEffect(() => {
     void loadTree().then((pages) => {
       if (!pageId && pages.length > 0) {
         const firstId = findFirstPageId(pages);
@@ -195,6 +217,8 @@ export function WorkspaceShellPage() {
       setGraphData(null);
       setGraphError(null);
       setSelectedGraphNodeId(null);
+      setPageTags([]);
+      setPageCollections([]);
       return;
     }
 
@@ -204,12 +228,16 @@ export function WorkspaceShellPage() {
     let cancelled = false;
     setPageLoading(true);
     setPageNotFound(false);
+    setPageTags([]);
+    setPageCollections([]);
 
     void fetchPageById(pageId)
       .then((res) => {
         if (!cancelled) {
           setActivePage(res.page);
           setTitleDraft(res.page.title);
+          setPageTags(res.tags ?? []);
+          setPageCollections(res.collections ?? []);
           setEditorRevisionKey((k) => k + 1);
           resetForPage(res.page);
         }
@@ -856,6 +884,21 @@ export function WorkspaceShellPage() {
                     className="w-full bg-transparent font-serif text-3xl font-semibold tracking-tight text-ink placeholder:text-ink-muted focus:outline-none sm:text-4xl"
                   />
                   <p className="mt-2 text-xs text-ink-secondary">Version {activePage.version}</p>
+                  <PageMetadataStrip
+                    pageId={activePage.id}
+                    assignedTags={pageTags}
+                    assignedCollections={pageCollections}
+                    availableTags={availableTags}
+                    availableCollections={availableCollections}
+                    loading={pageLoading}
+                    onPageTagsChange={(targetId, nextTags) => {
+                      if (targetId === activePage.id) setPageTags(nextTags);
+                    }}
+                    onPageCollectionsChange={(targetId, nextCollections) => {
+                      if (targetId === activePage.id) setPageCollections(nextCollections);
+                    }}
+                    onRefreshTaxonomy={loadTaxonomy}
+                  />
                 </div>
 
                 <RichTextEditor

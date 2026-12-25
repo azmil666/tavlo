@@ -121,7 +121,9 @@ describe('GraphExplorerPage', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Alpha Hub' })).toBeInTheDocument();
-    expect(mockFetchPageGraph).toHaveBeenCalledWith('page-1', 1);
+    await waitFor(() => {
+      expect(mockFetchPageGraph).toHaveBeenCalledWith('page-1', 1);
+    });
 
     // Switch depth to 2 hops and verify truncated banner + 2-hop connection
     const twoHopsBtn = await screen.findByRole('button', { name: '2 hops' });
