@@ -1,5 +1,5 @@
-import type { PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
-import { useCallback, useEffect, useState } from 'react';
+import type { BacklinkDto, PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -20,20 +20,38 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
+import type { LinkablePageItem, ResolvedLinkStatus } from '../editor/internalLinkUtils';
 import { RichTextEditor } from '../editor/RichTextEditor';
 import { usePageAutosave, type SaveStatus } from '../editor/usePageAutosave';
 import { SidebarPageTree } from '../pages/SidebarPageTree';
 import {
   createPage,
+  fetchPageBacklinks,
   fetchPageById,
   fetchPageTree,
+  fetchTrashPages,
   movePage,
+  restorePage,
   softDeletePage,
   updatePage,
 } from '../pages/pagesApi';
 
 function findFirstPageId(nodes: PageTreeNodeDto[]): string | null {
   return nodes[0]?.id ?? null;
+}
+
+function flattenPageTree(nodes: PageTreeNodeDto[]): LinkablePageItem[] {
+  const result: LinkablePageItem[] = [];
+  const walk = (list: PageTreeNodeDto[]) => {
+    for (const node of list) {
+      result.push({ id: node.id, title: node.title });
+      if (node.children.length > 0) {
+        walk(node.children);
+      }
+    }
+  };
+  walk(nodes);
+  return result;
 }
 
 function updateNodeTitleInTree(
@@ -59,6 +77,7 @@ export function WorkspaceShellPage() {
   const [rightDrawerMobile, setRightDrawerMobile] = useState(false);
 
   const [treePages, setTreePages] = useState<PageTreeNodeDto[]>([]);
+  const [trashedPages, setTrashedPages] = useState<LinkablePageItem[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
   const [activePage, setActivePage] = useState<PageSummaryDto | null>(null);
   const [titleDraft, setTitleDraft] = useState('');
@@ -68,6 +87,26 @@ export function WorkspaceShellPage() {
   const [toastError, setToastError] = useState<string | null>(null);
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   const [reloadingConflict, setReloadingConflict] = useState(false);
+  const [trashedLinkTarget, setTrashedLinkTarget] = useState<LinkablePageItem | null>(null);
+  const [restoringTrashedLink, setRestoringTrashedLink] = useState(false);
+  const [backlinks, setBacklinks] = useState<BacklinkDto[]>([]);
+  const [backlinksLoading, setBacklinksLoading] = useState(false);
+  const [backlinksError, setBacklinksError] = useState<string | null>(null);
+
+  const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
+
+  const loadBacklinks = useCallback(async (targetId: string) => {
+    setBacklinksLoading(true);
+    setBacklinksError(null);
+    try {
+      const data = await fetchPageBacklinks(targetId);
+      setBacklinks(data.backlinks);
+    } catch {
+      setBacklinksError('Unable to load backlinks.');
+    } finally {
+      setBacklinksLoading(false);
+    }
+  }, []);
 
   const {
     status: saveStatus,
@@ -82,6 +121,7 @@ export function WorkspaceShellPage() {
     onSaved: (savedPage) => {
       setActivePage(savedPage);
       setTreePages((prev) => updateNodeTitleInTree(prev, savedPage.id, savedPage.title));
+      void loadBacklinks(savedPage.id);
     },
   });
 
@@ -91,9 +131,15 @@ export function WorkspaceShellPage() {
   const loadTree = useCallback(async () => {
     setTreeLoading(true);
     try {
-      const data = await fetchPageTree();
-      setTreePages(data.pages);
-      return data.pages;
+      const [treeRes, trashRes] = await Promise.allSettled([fetchPageTree(), fetchTrashPages()]);
+      const pages = treeRes.status === 'fulfilled' ? treeRes.value.pages : [];
+      if (treeRes.status === 'fulfilled') {
+        setTreePages(pages);
+      }
+      if (trashRes.status === 'fulfilled') {
+        setTrashedPages(trashRes.value.pages.map((p) => ({ id: p.id, title: p.title })));
+      }
+      return pages;
     } catch {
       return [];
     } finally {
@@ -116,8 +162,12 @@ export function WorkspaceShellPage() {
     if (!pageId) {
       setActivePage(null);
       setPageNotFound(false);
+      setBacklinks([]);
+      setBacklinksError(null);
       return;
     }
+
+    void loadBacklinks(pageId);
 
     let cancelled = false;
     setPageLoading(true);
@@ -152,6 +202,56 @@ export function WorkspaceShellPage() {
       cancelled = true;
     };
   }, [pageId, resetForPage]);
+
+  const handleCreateLinkedPage = useCallback(
+    async (title: string): Promise<LinkablePageItem | null> => {
+      setToastError(null);
+      try {
+        const { page } = await createPage({ title, parentPageId: null });
+        await loadTree();
+        return { id: page.id, title: page.title };
+      } catch (error: unknown) {
+        setToastError(error instanceof ApiClientError ? error.message : 'Unable to create page.');
+        return null;
+      }
+    },
+    [loadTree],
+  );
+
+  const handleNavigateLinkedPage = useCallback(
+    (targetPageId: string, status: ResolvedLinkStatus, label: string) => {
+      if (status === 'active') {
+        setRightDrawerMobile(false);
+        setLeftDrawerMobile(false);
+        if (targetPageId !== pageId && (saveStatus === 'unsaved' || saveStatus === 'error')) {
+          flushNow();
+        }
+        navigate(`/app/pages/${targetPageId}`);
+        return;
+      }
+      if (status === 'trashed') {
+        setTrashedLinkTarget({ id: targetPageId, title: label });
+        return;
+      }
+      setToastError(`"${label}" is no longer available in this workspace.`);
+    },
+    [flushNow, navigate, pageId, saveStatus],
+  );
+
+  const handleRestoreTrashedLink = async () => {
+    if (!trashedLinkTarget) return;
+    setRestoringTrashedLink(true);
+    try {
+      const restored = await restorePage(trashedLinkTarget.id);
+      await loadTree();
+      setTrashedLinkTarget(null);
+      navigate(`/app/pages/${restored.page.id}`);
+    } catch (error: unknown) {
+      setToastError(error instanceof ApiClientError ? error.message : 'Unable to restore page.');
+    } finally {
+      setRestoringTrashedLink(false);
+    }
+  };
 
   const handleSelectPage = (id: string) => {
     setLeftDrawerMobile(false);
@@ -239,6 +339,8 @@ export function WorkspaceShellPage() {
         } else {
           navigate('/app', { replace: true });
         }
+      } else if (pageId) {
+        void loadBacklinks(pageId);
       }
     } catch (error: unknown) {
       setToastError(
@@ -427,11 +529,59 @@ export function WorkspaceShellPage() {
       </div>
 
       <section aria-label="Backlinks" className="space-y-2">
-        <h3 className="text-xs font-semibold text-ink">Backlinks</h3>
-        <div className="rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink-secondary">
-          Pages that link here using <code className="font-mono text-ink">[[page]]</code> will
-          appear in this section.
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-ink">Backlinks</h3>
+          <span
+            aria-label={`${backlinks.length} backlinks`}
+            className="rounded bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary"
+          >
+            {backlinks.length}
+          </span>
         </div>
+
+        {!pageId ? (
+          <div className="rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink-secondary">
+            Select a page to see incoming links from other notes.
+          </div>
+        ) : backlinksLoading ? (
+          <div className="space-y-2" aria-label="Loading backlinks">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </div>
+        ) : backlinksError ? (
+          <div className="space-y-2 rounded-md border border-vermilion/30 bg-canvas p-3 text-xs text-ink">
+            <p className="text-vermilion-text">{backlinksError}</p>
+            <Button variant="secondary" size="sm" onClick={() => void loadBacklinks(pageId)}>
+              Retry
+            </Button>
+          </div>
+        ) : backlinks.length === 0 ? (
+          <div className="rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink-secondary">
+            Pages that link here using <code className="font-mono text-ink">[[page]]</code> will
+            appear in this section.
+          </div>
+        ) : (
+          <ul className="space-y-2">
+            {backlinks.map((item) => (
+              <li key={item.sourcePageId}>
+                <button
+                  type="button"
+                  onClick={() => handleSelectPage(item.sourcePageId)}
+                  className="w-full rounded-md border border-hairline bg-canvas p-2.5 text-left transition-colors hover:border-indigo/40 hover:bg-tint-indigo/40 focus-visible:outline-2 focus-visible:outline-indigo"
+                >
+                  <p className="truncate text-xs font-medium text-ink">
+                    {item.sourceTitle || 'Untitled'}
+                  </p>
+                  {item.contextSnippet ? (
+                    <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-ink-secondary">
+                      {item.contextSnippet}
+                    </p>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section aria-label="Related pages" className="space-y-2">
@@ -632,6 +782,10 @@ export function WorkspaceShellPage() {
                   contentRevisionKey={editorRevisionKey}
                   onChange={(json) => queueChange({ contentJson: json })}
                   onBlur={() => flushNow()}
+                  activePages={activeLinkablePages}
+                  trashedPages={trashedPages}
+                  onCreateLinkedPage={handleCreateLinkedPage}
+                  onNavigateLinkedPage={handleNavigateLinkedPage}
                 />
               </>
             ) : (
@@ -705,6 +859,39 @@ export function WorkspaceShellPage() {
             onClick={() => void handleReloadAfterConflict()}
           >
             Discard local & reload
+          </Button>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={trashedLinkTarget !== null}
+        onClose={() => setTrashedLinkTarget(null)}
+        title="Linked page is in Trash"
+        description={
+          trashedLinkTarget
+            ? `"${trashedLinkTarget.title}" is currently in Trash. Restore it to open it, or review items in Trash.`
+            : undefined
+        }
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => setTrashedLinkTarget(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setTrashedLinkTarget(null);
+              navigate('/app/trash');
+            }}
+          >
+            Go to Trash
+          </Button>
+          <Button
+            variant="primary"
+            loading={restoringTrashedLink}
+            onClick={() => void handleRestoreTrashedLink()}
+          >
+            Restore & open
           </Button>
         </div>
       </Dialog>

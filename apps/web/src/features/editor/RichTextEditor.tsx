@@ -4,10 +4,22 @@ import TaskItem from '@tiptap/extension-task-item';
 import TaskList from '@tiptap/extension-task-list';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Input } from '../../components/ui/Input';
+import {
+  InternalLinkContext,
+  InternalLinkExtension,
+  type TriggerState,
+} from './InternalLinkExtension';
+import { InternalLinkPopover } from './InternalLinkPopover';
+import {
+  buildLinkSuggestionOptions,
+  type LinkablePageItem,
+  type LinkSuggestionOption,
+  type ResolvedLinkStatus,
+} from './internalLinkUtils';
 
 export interface RichTextEditorProps {
   pageId: string;
@@ -16,6 +28,10 @@ export interface RichTextEditorProps {
   onChange: (json: Record<string, unknown>) => void;
   onBlur?: () => void;
   editable?: boolean;
+  activePages?: LinkablePageItem[];
+  trashedPages?: LinkablePageItem[];
+  onCreateLinkedPage?: (title: string) => Promise<LinkablePageItem | null>;
+  onNavigateLinkedPage?: (targetPageId: string, status: ResolvedLinkStatus, label: string) => void;
 }
 
 function isValidHttpUrl(value: string): boolean {
@@ -68,16 +84,47 @@ export function RichTextEditor({
   onChange,
   onBlur,
   editable = true,
+  activePages = [],
+  trashedPages = [],
+  onCreateLinkedPage,
+  onNavigateLinkedPage,
 }: RichTextEditorProps) {
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState<string | null>(null);
+
+  const [triggerState, setTriggerState] = useState<TriggerState>({
+    open: false,
+    from: 0,
+    to: 0,
+    query: '',
+    coords: null,
+  });
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [creatingLink, setCreatingLink] = useState(false);
+
+  const triggerActiveRef = useRef(false);
+  const dismissedPosRef = useRef<number | null>(null);
+  const triggerKeyDownRef = useRef<(key: 'ArrowDown' | 'ArrowUp' | 'Enter' | 'Escape') => boolean>(
+    () => false,
+  );
 
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const onBlurRef = useRef(onBlur);
   onBlurRef.current = onBlur;
   const suppressNextUpdateRef = useRef(false);
+
+  const suggestionOptions = useMemo(
+    () => buildLinkSuggestionOptions(activePages, triggerState.query, pageId),
+    [activePages, triggerState.query, pageId],
+  );
+
+  const activePagesById = useMemo(() => new Map(activePages.map((p) => [p.id, p])), [activePages]);
+  const trashedPagesById = useMemo(
+    () => new Map(trashedPages.map((p) => [p.id, p])),
+    [trashedPages],
+  );
 
   const editor = useEditor({
     extensions: [
@@ -101,6 +148,21 @@ export function RichTextEditor({
       }),
       Placeholder.configure({
         placeholder: 'Start writing your note…',
+      }),
+      InternalLinkExtension.configure({
+        isTriggerActive: () => triggerActiveRef.current,
+        getDismissedPos: () => dismissedPosRef.current,
+        setDismissedPos: (pos) => {
+          dismissedPosRef.current = pos;
+        },
+        onTriggerChange: (next) => {
+          triggerActiveRef.current = next.open;
+          setTriggerState(next);
+          if (next.open) {
+            setSelectedIndex(0);
+          }
+        },
+        onTriggerKeyDown: (key) => triggerKeyDownRef.current(key),
       }),
     ],
     content: normalizeContentJson(contentJson),
@@ -142,6 +204,96 @@ export function RichTextEditor({
       suppressNextUpdateRef.current = false;
     }
   }, [editor, pageId, contentRevisionKey, contentJson]);
+
+  const closeTrigger = useCallback(
+    (dismissCurrentPos = false) => {
+      if (dismissCurrentPos) {
+        dismissedPosRef.current = triggerState.from;
+      }
+      triggerActiveRef.current = false;
+      setTriggerState((prev) => ({ ...prev, open: false }));
+    },
+    [triggerState.from],
+  );
+
+  const handleConfirmSuggestion = useCallback(
+    async (option: LinkSuggestionOption) => {
+      if (!editor || creatingLink) return;
+      const { from, to } = triggerState;
+
+      let target: LinkablePageItem | null = null;
+      if (option.kind === 'page') {
+        target = option.page;
+      } else if (onCreateLinkedPage) {
+        setCreatingLink(true);
+        try {
+          target = await onCreateLinkedPage(option.title);
+        } finally {
+          setCreatingLink(false);
+        }
+      }
+
+      if (!target) {
+        closeTrigger(true);
+        return;
+      }
+
+      triggerActiveRef.current = false;
+      setTriggerState((prev) => ({ ...prev, open: false }));
+
+      editor
+        .chain()
+        .focus()
+        .insertContentAt({ from, to }, [
+          {
+            type: 'internalLink',
+            attrs: {
+              targetPageId: target.id,
+              labelFallback: target.title || 'Untitled',
+            },
+          },
+          { type: 'text', text: ' ' },
+        ])
+        .run();
+    },
+    [editor, creatingLink, triggerState, onCreateLinkedPage, closeTrigger],
+  );
+
+  triggerKeyDownRef.current = (key) => {
+    if (!triggerState.open) return false;
+    if (key === 'Escape') {
+      closeTrigger(true);
+      return true;
+    }
+    if (suggestionOptions.length === 0) return false;
+    if (key === 'ArrowDown') {
+      setSelectedIndex((prev) => (prev + 1) % suggestionOptions.length);
+      return true;
+    }
+    if (key === 'ArrowUp') {
+      setSelectedIndex((prev) => (prev - 1 + suggestionOptions.length) % suggestionOptions.length);
+      return true;
+    }
+    if (key === 'Enter') {
+      const chosen = suggestionOptions[selectedIndex] ?? suggestionOptions[0];
+      if (chosen) {
+        void handleConfirmSuggestion(chosen);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const internalLinkContextValue = useMemo(
+    () => ({
+      activePagesById,
+      trashedPagesById,
+      onNavigateLink: (targetPageId: string, status: ResolvedLinkStatus, label: string) => {
+        onNavigateLinkedPage?.(targetPageId, status, label);
+      },
+    }),
+    [activePagesById, trashedPagesById, onNavigateLinkedPage],
+  );
 
   const openLinkDialog = () => {
     if (!editor) return;
@@ -279,9 +431,22 @@ export function RichTextEditor({
         />
       </div>
 
-      <div className="tavlo-editor">
-        <EditorContent editor={editor} />
-      </div>
+      <InternalLinkContext.Provider value={internalLinkContextValue}>
+        <div className="tavlo-editor">
+          <EditorContent editor={editor} />
+        </div>
+      </InternalLinkContext.Provider>
+
+      <InternalLinkPopover
+        open={triggerState.open}
+        query={triggerState.query}
+        options={suggestionOptions}
+        selectedIndex={selectedIndex}
+        coords={triggerState.coords}
+        creating={creatingLink}
+        onSelectIndex={setSelectedIndex}
+        onConfirmOption={(opt) => void handleConfirmSuggestion(opt)}
+      />
 
       <Dialog
         open={linkDialogOpen}

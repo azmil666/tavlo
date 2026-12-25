@@ -79,6 +79,17 @@ export interface TrashedPageDto {
   deletedAt: string;
 }
 
+export interface BacklinkDto {
+  sourcePageId: string;
+  sourceTitle: string;
+  contextSnippet: string | null;
+  updatedAt: string;
+}
+
+export interface BacklinksResponse {
+  backlinks: BacklinkDto[];
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, type Page } from '@prisma/client';
 import type {
+  BacklinksResponse,
   PageDetailResponse,
   PageSummaryDto,
   PageTreeNodeDto,
@@ -22,7 +23,11 @@ import {
   validateMoveDepth,
   wouldCreateCycle,
 } from './page-tree.utils';
-import { extractPlainText, validateTipTapDocument } from './tiptap-content.utils';
+import {
+  extractInternalLinks,
+  extractPlainText,
+  validateTipTapDocument,
+} from './tiptap-content.utils';
 
 @Injectable()
 export class PagesService {
@@ -119,6 +124,52 @@ export class PagesService {
     };
   }
 
+  async getBacklinks(workspaceId: string, pageId: string): Promise<BacklinksResponse> {
+    const target = await this.prisma.page.findFirst({
+      where: { id: pageId, workspaceId, deletedAt: null },
+      select: { id: true },
+    });
+
+    if (!target) {
+      throw new NotFoundException('Page not found');
+    }
+
+    const links = await this.prisma.pageLink.findMany({
+      where: {
+        workspaceId,
+        targetPageId: target.id,
+        sourcePage: {
+          workspaceId,
+          deletedAt: null,
+        },
+      },
+      select: {
+        contextSnippet: true,
+        sourcePage: {
+          select: {
+            id: true,
+            title: true,
+            updatedAt: true,
+          },
+        },
+      },
+      orderBy: {
+        sourcePage: {
+          updatedAt: 'desc',
+        },
+      },
+    });
+
+    return {
+      backlinks: links.map((link) => ({
+        sourcePageId: link.sourcePage.id,
+        sourceTitle: link.sourcePage.title,
+        contextSnippet: link.contextSnippet,
+        updatedAt: link.sourcePage.updatedAt.toISOString(),
+      })),
+    };
+  }
+
   async createPage(workspaceId: string, dto: CreatePageDto): Promise<{ page: PageSummaryDto }> {
     const title = dto.title ?? 'Untitled';
     const parentPageId = dto.parentPageId ?? null;
@@ -171,35 +222,74 @@ export class PagesService {
     pageId: string,
     dto: UpdatePageDto,
   ): Promise<{ page: PageSummaryDto }> {
-    const existing = await this.prisma.page.findFirst({
-      where: { id: pageId, workspaceId, deletedAt: null },
-    });
-
-    if (!existing) {
-      throw new NotFoundException('Page not found');
-    }
-
-    if (existing.version !== dto.expectedVersion) {
-      throw new ConflictException('Page has been modified by another session');
-    }
-
     let contentJsonUpdate: Prisma.InputJsonValue | undefined;
     let contentTextUpdate: string | undefined;
+    let extractedLinks: ReturnType<typeof extractInternalLinks> | undefined;
+
     if (dto.contentJson !== undefined) {
       const validatedDoc = validateTipTapDocument(dto.contentJson);
       contentJsonUpdate = validatedDoc as unknown as Prisma.InputJsonValue;
       contentTextUpdate = extractPlainText(validatedDoc);
+      extractedLinks = extractInternalLinks(validatedDoc);
     }
 
-    const updated = await this.prisma.page.update({
-      where: { id: existing.id },
-      data: {
-        ...(dto.title !== undefined ? { title: dto.title } : {}),
-        ...(contentJsonUpdate !== undefined ? { contentJson: contentJsonUpdate } : {}),
-        ...(contentTextUpdate !== undefined ? { contentText: contentTextUpdate } : {}),
-        ...(dto.isArchived !== undefined ? { isArchived: dto.isArchived } : {}),
-        version: { increment: 1 },
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.page.findFirst({
+        where: { id: pageId, workspaceId, deletedAt: null },
+      });
+
+      if (!existing) {
+        throw new NotFoundException('Page not found');
+      }
+
+      if (existing.version !== dto.expectedVersion) {
+        throw new ConflictException('Page has been modified by another session');
+      }
+
+      if (extractedLinks !== undefined) {
+        const targetIds = extractedLinks.map((l) => l.targetPageId);
+        if (targetIds.length > 0) {
+          const validTargets = await tx.page.findMany({
+            where: {
+              id: { in: targetIds },
+              workspaceId,
+            },
+            select: { id: true },
+          });
+
+          if (validTargets.length !== targetIds.length) {
+            throw new BadRequestException(
+              'One or more linked target pages do not exist in this workspace',
+            );
+          }
+        }
+
+        await tx.pageLink.deleteMany({
+          where: { sourcePageId: existing.id },
+        });
+
+        if (extractedLinks.length > 0) {
+          await tx.pageLink.createMany({
+            data: extractedLinks.map((link) => ({
+              workspaceId,
+              sourcePageId: existing.id,
+              targetPageId: link.targetPageId,
+              contextSnippet: link.contextSnippet,
+            })),
+          });
+        }
+      }
+
+      return tx.page.update({
+        where: { id: existing.id },
+        data: {
+          ...(dto.title !== undefined ? { title: dto.title } : {}),
+          ...(contentJsonUpdate !== undefined ? { contentJson: contentJsonUpdate } : {}),
+          ...(contentTextUpdate !== undefined ? { contentText: contentTextUpdate } : {}),
+          ...(dto.isArchived !== undefined ? { isArchived: dto.isArchived } : {}),
+          version: { increment: 1 },
+        },
+      });
     });
 
     return { page: this.toPageSummary(updated) };

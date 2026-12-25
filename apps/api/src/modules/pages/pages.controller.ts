@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type {
+  BacklinksResponse,
   PageDetailResponse,
   PageSummaryDto,
   PageTreeNodeDto,
@@ -64,6 +65,14 @@ export class PagesController {
     @Query() query: GetPageQueryDto,
   ): Promise<PageDetailResponse> {
     return this.pagesService.getPageById(ctx.workspace.id, pageId, query.includeDeleted ?? false);
+  }
+
+  @Get(':id/backlinks')
+  getBacklinks(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+  ): Promise<BacklinksResponse> {
+    return this.pagesService.getBacklinks(ctx.workspace.id, pageId);
   }
 
   @Patch(':id')

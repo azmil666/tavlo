@@ -376,4 +376,219 @@ describe('Pages & Tree Management (Integration)', () => {
       .expect(400);
     expect(oversized.body.error.code).toBe('VALIDATION_ERROR');
   });
+
+  it('synchronises PageLink records transactionally, handles duplicates, and rejects cross-workspace or nonexistent targets', async () => {
+    const { agent: agentA } = await registerAgent('links-a@tavlo.local');
+    const { agent: agentB } = await registerAgent('links-b@tavlo.local');
+
+    const source = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Source' }).expect(201)
+    ).body.page;
+    const targetOne = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Target One' }).expect(201)
+    ).body.page;
+    const targetTwo = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Target Two' }).expect(201)
+    ).body.page;
+    const foreignPage = (
+      await agentB.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Foreign' }).expect(201)
+    ).body.page;
+
+    // Save with duplicate reference to targetOne and one reference to targetTwo
+    const withLinksDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'First mention ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetOne.id, labelFallback: 'Target One' },
+            },
+            { type: 'text', text: ' and repeat ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetOne.id, labelFallback: 'Target One' },
+            },
+          ],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Second mention ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetTwo.id, labelFallback: 'Target Two' },
+            },
+          ],
+        },
+      ],
+    };
+
+    await agentA
+      .patch(`/api/v1/pages/${source.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: withLinksDoc, expectedVersion: 1 })
+      .expect(200);
+
+    const createdLinks = await prisma.pageLink.findMany({
+      where: { sourcePageId: source.id },
+      orderBy: { targetPageId: 'asc' },
+    });
+    expect(createdLinks).toHaveLength(2);
+    const linkOne = createdLinks.find((l) => l.targetPageId === targetOne.id);
+    expect(linkOne?.contextSnippet).toContain('First mention [[Target One]]');
+
+    // Update content removing targetTwo -> removes targetTwo PageLink
+    const removedTwoDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetOne.id, labelFallback: 'Target One' },
+            },
+          ],
+        },
+      ],
+    };
+
+    await agentA
+      .patch(`/api/v1/pages/${source.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: removedTwoDoc, expectedVersion: 2 })
+      .expect(200);
+
+    const remainingLinks = await prisma.pageLink.findMany({
+      where: { sourcePageId: source.id },
+    });
+    expect(remainingLinks.map((l) => l.targetPageId)).toEqual([targetOne.id]);
+
+    // Cross-workspace target is rejected and rolls back content + version + links
+    const crossWorkspaceDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Should roll back ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: foreignPage.id, labelFallback: 'Foreign' },
+            },
+          ],
+        },
+      ],
+    };
+    await agentA
+      .patch(`/api/v1/pages/${source.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: crossWorkspaceDoc, expectedVersion: 3 })
+      .expect(400);
+
+    // Nonexistent target UUID is rejected and rolls back
+    const nonexistentDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            {
+              type: 'internalLink',
+              attrs: {
+                targetPageId: '99999999-9999-4999-8999-999999999999',
+                labelFallback: 'Ghost',
+              },
+            },
+          ],
+        },
+      ],
+    };
+    await agentA
+      .patch(`/api/v1/pages/${source.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: nonexistentDoc, expectedVersion: 3 })
+      .expect(400);
+
+    const afterFailures = await prisma.page.findUniqueOrThrow({ where: { id: source.id } });
+    expect(afterFailures.version).toBe(3);
+    expect(afterFailures.contentJson).toEqual(removedTwoDoc);
+    const linksAfterFailures = await prisma.pageLink.findMany({
+      where: { sourcePageId: source.id },
+    });
+    expect(linksAfterFailures.map((l) => l.targetPageId)).toEqual([targetOne.id]);
+  });
+
+  it('returns active backlinks, excludes soft-deleted sources, and enforces workspace isolation', async () => {
+    const { agent: agentA } = await registerAgent('backlinks-a@tavlo.local');
+    const { agent: agentB } = await registerAgent('backlinks-b@tavlo.local');
+
+    const target = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'Target Hub' }).expect(201)
+    ).body.page;
+    const sourceActive = (
+      await agentA
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Active Source' })
+        .expect(201)
+    ).body.page;
+    const sourceTrashed = (
+      await agentA
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Trashed Source' })
+        .expect(201)
+    ).body.page;
+
+    const linkDoc = {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'References ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: target.id, labelFallback: 'Target Hub' },
+            },
+          ],
+        },
+      ],
+    };
+
+    await agentA
+      .patch(`/api/v1/pages/${sourceActive.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: linkDoc, expectedVersion: 1 })
+      .expect(200);
+    await agentA
+      .patch(`/api/v1/pages/${sourceTrashed.id}`)
+      .set(CSRF_HEADERS)
+      .send({ contentJson: linkDoc, expectedVersion: 1 })
+      .expect(200);
+
+    // Soft-delete one source page
+    await agentA.delete(`/api/v1/pages/${sourceTrashed.id}`).set(CSRF_HEADERS).expect(204);
+
+    const backlinksRes = await agentA.get(`/api/v1/pages/${target.id}/backlinks`).expect(200);
+    expect(backlinksRes.body.backlinks).toHaveLength(1);
+    expect(backlinksRes.body.backlinks[0]).toMatchObject({
+      sourcePageId: sourceActive.id,
+      sourceTitle: 'Active Source',
+      contextSnippet: 'References [[Target Hub]]',
+    });
+
+    // Restoring trashed source brings its backlink back
+    await agentA.post(`/api/v1/pages/${sourceTrashed.id}/restore`).set(CSRF_HEADERS).expect(200);
+    const restoredBacklinks = await agentA.get(`/api/v1/pages/${target.id}/backlinks`).expect(200);
+    expect(restoredBacklinks.body.backlinks).toHaveLength(2);
+
+    // Cross-workspace and nonexistent backlink queries return 404
+    await agentB.get(`/api/v1/pages/${target.id}/backlinks`).expect(404);
+    await agentA.get('/api/v1/pages/99999999-9999-4999-8999-999999999999/backlinks').expect(404);
+  });
 });

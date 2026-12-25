@@ -1,4 +1,5 @@
 import type {
+  BacklinksResponse,
   PageDetailResponse,
   PageSummaryDto,
   PageTreeNodeDto,
@@ -17,6 +18,10 @@ export function fetchTrashPages(): Promise<{ pages: TrashedPageDto[] }> {
 
 export function fetchPageById(pageId: string): Promise<PageDetailResponse> {
   return apiRequest<PageDetailResponse>(`/api/v1/pages/${pageId}`);
+}
+
+export function fetchPageBacklinks(pageId: string): Promise<BacklinksResponse> {
+  return apiRequest<BacklinksResponse>(`/api/v1/pages/${pageId}/backlinks`);
 }
 
 export function createPage(input: {

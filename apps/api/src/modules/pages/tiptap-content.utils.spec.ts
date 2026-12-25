@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import {
   MAX_CONTENT_JSON_BYTES,
   MAX_CONTENT_NESTING_DEPTH,
+  extractInternalLinks,
   extractPlainText,
   validateTipTapDocument,
 } from './tiptap-content.utils';
@@ -116,6 +117,64 @@ describe('tiptap-content.utils', () => {
       validateTipTapDocument({
         type: 'doc',
         content: [{ type: 'paragraph', content: [{ type: 'text', text: hugeText }] }],
+      }),
+    ).toThrow(BadRequestException);
+  });
+
+  it('validates internalLink nodes, extracts plain text, and deduplicates links with context snippets', () => {
+    const targetA = '11111111-1111-4111-8111-111111111111';
+    const targetB = '22222222-2222-4222-8222-222222222222';
+    const doc = validateTipTapDocument({
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'See ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetA, labelFallback: 'Architecture' },
+            },
+            { type: 'text', text: ' for details.' },
+          ],
+        },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Also check ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetA, labelFallback: 'Architecture' },
+            },
+            { type: 'text', text: ' and ' },
+            {
+              type: 'internalLink',
+              attrs: { targetPageId: targetB, labelFallback: 'Design' },
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(extractPlainText(doc)).toBe(
+      'See Architecture for details.\nAlso check Architecture and Design',
+    );
+    expect(extractInternalLinks(doc)).toEqual([
+      { targetPageId: targetA, contextSnippet: 'See [[Architecture]] for details.' },
+      { targetPageId: targetB, contextSnippet: 'Also check [[Architecture]] and [[Design]]' },
+    ]);
+  });
+
+  it('rejects internalLink nodes with missing or invalid targetPageId', () => {
+    expect(() =>
+      validateTipTapDocument({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [{ type: 'internalLink', attrs: { targetPageId: 'not-a-uuid' } }],
+          },
+        ],
       }),
     ).toThrow(BadRequestException);
   });

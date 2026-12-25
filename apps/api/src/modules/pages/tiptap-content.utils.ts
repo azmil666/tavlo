@@ -3,6 +3,8 @@ import { BadRequestException } from '@nestjs/common';
 export const MAX_CONTENT_JSON_BYTES = 512 * 1024;
 export const MAX_CONTENT_NESTING_DEPTH = 32;
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 const ALLOWED_NODE_TYPES = new Set([
   'doc',
   'paragraph',
@@ -17,6 +19,7 @@ const ALLOWED_NODE_TYPES = new Set([
   'horizontalRule',
   'hardBreak',
   'text',
+  'internalLink',
 ]);
 
 const CONTAINER_ONLY_TYPES = new Set([
@@ -105,6 +108,31 @@ function validateNode(node: unknown, depth: number): void {
     return;
   }
 
+  if (node.type === 'internalLink') {
+    if (
+      !isPlainObject(node.attrs) ||
+      typeof node.attrs.targetPageId !== 'string' ||
+      !UUID_REGEX.test(node.attrs.targetPageId)
+    ) {
+      throw new BadRequestException('internalLink node must include a valid targetPageId UUID');
+    }
+    if (
+      node.attrs.labelFallback !== undefined &&
+      (typeof node.attrs.labelFallback !== 'string' || node.attrs.labelFallback.length > 300)
+    ) {
+      throw new BadRequestException(
+        'internalLink labelFallback must be a string of at most 300 characters',
+      );
+    }
+    if (node.content !== undefined) {
+      throw new BadRequestException('internalLink node cannot contain children');
+    }
+    if (node.marks !== undefined) {
+      throw new BadRequestException('Marks are only supported on text nodes, not internalLink');
+    }
+    return;
+  }
+
   if (node.type === 'heading') {
     const level = isPlainObject(node.attrs) ? node.attrs.level : undefined;
     if (level !== 1 && level !== 2 && level !== 3) {
@@ -173,6 +201,15 @@ export function extractPlainText(doc: TipTapNode): string {
       return;
     }
 
+    if (node.type === 'internalLink') {
+      const label =
+        isPlainObject(node.attrs) && typeof node.attrs.labelFallback === 'string'
+          ? node.attrs.labelFallback
+          : '';
+      if (label) parts.push(label);
+      return;
+    }
+
     if (node.type === 'hardBreak') {
       parts.push('\n');
       return;
@@ -196,4 +233,76 @@ export function extractPlainText(doc: TipTapNode): string {
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{2,}/g, '\n')
     .trim();
+}
+
+export interface ExtractedInternalLink {
+  targetPageId: string;
+  contextSnippet: string | null;
+}
+
+const SNIPPET_CONTEXT_BLOCK_TYPES = new Set([
+  'paragraph',
+  'heading',
+  'blockquote',
+  'listItem',
+  'taskItem',
+]);
+
+function flattenInlineText(node: TipTapNode): string {
+  if (node.type === 'text') return node.text ?? '';
+  if (node.type === 'hardBreak') return ' ';
+  if (node.type === 'internalLink') {
+    const label =
+      isPlainObject(node.attrs) && typeof node.attrs.labelFallback === 'string'
+        ? node.attrs.labelFallback
+        : '';
+    return label ? `[[${label}]]` : '';
+  }
+  if (!Array.isArray(node.content)) return '';
+  return node.content.map(flattenInlineText).join('');
+}
+
+function formatSnippetWindow(blockText: string, maxLength = 160): string | null {
+  const normalized = blockText.replace(/\s+/g, ' ').trim();
+  if (!normalized) return null;
+  if (normalized.length <= maxLength) return normalized;
+  return `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+/**
+ * Extracts unique internalLink targets and deterministic context snippets from a validated TipTap doc.
+ */
+export function extractInternalLinks(doc: TipTapNode): ExtractedInternalLink[] {
+  const byTargetId = new Map<string, string | null>();
+
+  const walk = (node: TipTapNode, currentBlockText: string | null): void => {
+    if (node.type === 'internalLink') {
+      const targetPageId =
+        isPlainObject(node.attrs) && typeof node.attrs.targetPageId === 'string'
+          ? node.attrs.targetPageId
+          : null;
+      if (targetPageId && !byTargetId.has(targetPageId)) {
+        const snippet = currentBlockText ? formatSnippetWindow(currentBlockText) : null;
+        byTargetId.set(targetPageId, snippet);
+      }
+      return;
+    }
+
+    const nextBlockText = SNIPPET_CONTEXT_BLOCK_TYPES.has(node.type)
+      ? flattenInlineText(node)
+      : currentBlockText;
+
+    if (Array.isArray(node.content)) {
+      for (const child of node.content) {
+        walk(child, nextBlockText);
+      }
+    }
+  };
+
+  walk(doc, null);
+
+  return Array.from(byTargetId.entries()).map(([targetPageId, contextSnippet]) => ({
+    targetPageId,
+    contextSnippet,
+  }));
 }
