@@ -1,0 +1,45 @@
+export type ApiErrorCode =
+  | 'VALIDATION_ERROR'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'CONFLICT'
+  | 'RATE_LIMITED'
+  | 'INTERNAL_ERROR';
+
+export interface ApiErrorEnvelope {
+  error: {
+    code: ApiErrorCode;
+    message: string;
+    details?: unknown[];
+  };
+}
+
+export interface HealthResponse {
+  status: 'ok';
+  service: 'tavlo-api';
+  timestamp: string;
+}
+
+export const TAVLO_PILLARS = [
+  {
+    id: 'writing',
+    title: 'Writing',
+    summary: 'Calm, structured rich-text editing with reliable autosave and version snapshots.',
+  },
+  {
+    id: 'organising',
+    title: 'Organising',
+    summary: 'Nested pages, cross-cutting tags, and curated collections without database bloat.',
+  },
+  {
+    id: 'connecting',
+    title: 'Connecting',
+    summary: 'Stable ID-based internal links, automatic backlinks, and local graph exploration.',
+  },
+  {
+    id: 'discovering',
+    title: 'Discovering',
+    summary: 'Ranked full-text search and explainable rule-based related-page suggestions.',
+  },
+] as const;

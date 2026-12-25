@@ -1,0 +1,27 @@
+{
+  "name": "tavlo",
+  "private": true,
+  "packageManager": "pnpm@10.29.3",
+  "scripts": {
+    "dev": "pnpm --parallel --filter @tavlo/api --filter @tavlo/web dev",
+    "dev:web": "pnpm --filter @tavlo/web dev",
+    "dev:api": "pnpm --filter @tavlo/api dev",
+    "build": "pnpm --filter @tavlo/shared build && pnpm --filter @tavlo/api build && pnpm --filter @tavlo/web build",
+    "test": "pnpm --filter @tavlo/shared test && pnpm --filter @tavlo/api test && pnpm --filter @tavlo/web test",
+    "test:e2e": "pnpm --filter @tavlo/e2e test",
+    "lint": "eslint .",
+    "typecheck": "pnpm --filter @tavlo/shared build && pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.19",
+    "globals": "^17.15.1",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}

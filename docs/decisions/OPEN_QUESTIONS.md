@@ -7,7 +7,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-001 — External Reference Report & Blueprint Verification
-- **Status**: `OPEN` *(Partially resolved: GoShuin visual reference screenshot & URL `https://aestudio.studio/goshuin/en` were supplied and integrated into `DESIGN_SYSTEM.md`, `SCREEN_SPECIFICATIONS.md`, `ACCESSIBILITY_AND_RESPONSIVE.md`, and `PRODUCT_BRIEF.md`.)*
+- **Status**: `RESOLVED (Phase 01 Baseline)` — Current documentation + GoShuin visual reference (`https://aestudio.studio/goshuin/en`) is accepted as the implementation baseline (`DEC-012`). The original external report remains unverified and its contents are not invented.
 - **Why it matters**: If an external *Tavlo Project Report* or *Product Blueprint* contains specific non-functional SLAs, copy, or edge-case rules not stated in the session prompt, relying solely on prompt-derived docs could miss them.
 - **Available alternatives**:
   1. Treat the current approved documentation set (built from the session prompt + GoShuin visual reference) as the complete Phase 00 baseline.
@@ -35,7 +35,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-003 — Package Manager & Monorepo Workspace Tooling
-- **Status**: `OPEN`
+- **Status**: `RESOLVED (Phase 01)` — Approved **`pnpm` workspaces** (`DEC-010`).
 - **Why it matters**: `apps/web`, `apps/api`, `packages/shared`, and `e2e` must share TypeScript types cleanly in local dev and CI without phantom dependency bugs.
 - **Available alternatives**:
   1. **`pnpm` workspaces**
@@ -49,7 +49,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-004 — Unit & Integration Test Runner
-- **Status**: `OPEN`
+- **Status**: `RESOLVED (Phase 01)` — Approved **Vitest** (`apps/web`, `packages/shared`), **Jest** (`apps/api`), and **Playwright** (`e2e`) (`DEC-011`).
 - **Why it matters**: Consistent test tooling reduces friction across `packages/shared`, `apps/web`, and `apps/api` (NestJS).
 - **Available alternatives**:
   1. **Vitest** across `apps/web`, `packages/shared`, and `apps/api` (with Supertest).

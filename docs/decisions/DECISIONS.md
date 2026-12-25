@@ -16,4 +16,7 @@ This log tracks **Approved** and **Proposed** decisions. Items that remain unres
 | **DEC-006** | **PostgreSQL FTS (`tsvector` + GIN) for MVP search** | Approved | Zero extra search infrastructure; supports weighted title/body ranking and `ts_headline` snippets. |
 | **DEC-007** | **Explainable rule-based related-page suggestions** | Approved | Delivers transparent discovery (`reasons[]`) without AI/LLM or vector search dependencies. |
 | **DEC-008** | **S3-compatible object storage deferred until attachments** | Approved | File/image attachments are post-MVP; avoids unused storage provisioning in MVP. |
-| **DEC-009** | **Proposed Stack: React + Vite + Tailwind + TipTap + NestJS + PostgreSQL + Prisma** | Proposed (Baseline) | Specified as the target stack for documentation and Phase 00 bootstrap; no packages installed yet. |
+| **DEC-009** | **Approved Stack: React + TypeScript + Vite + Tailwind CSS + TipTap + NestJS + PostgreSQL 16 (Docker Compose) + Prisma** | Approved (Phase 01) | Core web, API, styling, and database stack approved for Phase 01+ implementation. |
+| **DEC-010** | **Monorepo Package Manager: `pnpm` workspaces** | Approved (Phase 01) | Resolves `OQ-003`; strict dependency isolation across `apps/web`, `apps/api`, `packages/shared`, and `e2e`. |
+| **DEC-011** | **Testing Stack: Vitest (`web`/`shared`), Jest (`api`), Playwright (`e2e`)** | Approved (Phase 01) | Resolves `OQ-004`; fast Vite-native unit tests for frontend/shared, native NestJS DI support with Jest, and Playwright + Axe for E2E. |
+| **DEC-012** | **Documentation Baseline (`OQ-001`)** | Approved (Phase 01) | Current documentation + GoShuin visual reference is the accepted implementation baseline; original external report remains unverified and is not invented. |

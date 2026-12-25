@@ -4,7 +4,22 @@
 
 Its core differentiator is helping individuals connect pages and rediscover information through **stable internal links**, **backlinks**, **local knowledge graph exploration**, and **fast full-text search**—without the bloat of a full Notion clone.
 
-> **Status**: Pre-implementation documentation phase. No application code, package manifests, or database schemas have been implemented yet.
+> **Status**: Phase 01 implementation complete (monorepo foundation, design system tokens & UI primitives, marketing landing page `/`, and responsive 3-zone workspace shell `/app`). Domain database models, authentication, and TipTap editor begin in Phases 02–05.
+
+---
+
+## Workspace Commands
+
+```bash
+pnpm install        # Install workspace dependencies
+pnpm dev            # Run API (:3001) and Web (:5173) concurrently
+pnpm build          # Build shared, api, and web packages
+pnpm typecheck      # Type-check all workspaces
+pnpm lint           # Run ESLint across workspace
+pnpm format:check   # Verify Prettier formatting
+pnpm test           # Run Vitest (shared, web) and Jest (api) unit tests
+pnpm test:e2e       # Run Playwright + Axe accessibility E2E suite
+```
 
 ---
 

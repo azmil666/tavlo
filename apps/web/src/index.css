@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #faf7f2;
+  --color-cream: #f7f4ec;
+  --color-surface: #f3efe6;
+  --color-elevated: #ffffff;
+  --color-indigo-band: #253b48;
+  --color-hairline: #e4ddd0;
+  --color-border-strong: #c8bfa8;
+  --color-ink: #1c1b19;
+  --color-ink-secondary: #57534e;
+  --color-ink-muted: #6e685f;
+  --color-indigo: #223a5e;
+  --color-indigo-hover: #192b47;
+  --color-vermilion: #b84a39;
+  --color-vermilion-text: #9e3a2c;
+  --color-vermilion-soft: #d15a3e;
+  --color-gold: #b08d57;
+  --color-gold-soft: #c4a468;
+  --color-tint-indigo: #ebf0f5;
+  --color-tint-vermilion: #f9ecea;
+  --color-tint-gold: #f7f1e5;
+
+  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --bg-canvas: #faf7f2;
+  --bg-cream: #f7f4ec;
+  --bg-surface: #f3efe6;
+  --bg-elevated: #ffffff;
+  --bg-indigo-band: #253b48;
+  --border-hairline: #e4ddd0;
+  --border-strong: #c8bfa8;
+  --text-primary: #1c1b19;
+  --text-secondary: #57534e;
+  --text-muted: #6e685f;
+  --accent-indigo: #223a5e;
+  --accent-indigo-hover: #192b47;
+  --accent-vermilion: #b84a39;
+  --accent-vermilion-text: #9e3a2c;
+  --accent-gold: #b08d57;
+  --accent-gold-soft: #c4a468;
+  --tint-indigo: #ebf0f5;
+  --tint-vermilion: #f9ecea;
+  --tint-gold: #f7f1e5;
+}
+
+html {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* Motion restraint: respect user OS preference and marketing Pause Motion toggle */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion='paused'] *,
+[data-motion='paused'] *::before,
+[data-motion='paused'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Subtle Japanese-inspired geometric wave motif for marketing accent panel only */
+.tavlo-seigaiha-accent {
+  background-image: radial-gradient(
+    circle at 50% 100%,
+    transparent 24%,
+    rgba(196, 164, 104, 0.14) 25%,
+    rgba(196, 164, 104, 0.14) 27%,
+    transparent 28%,
+    transparent 44%,
+    rgba(196, 164, 104, 0.12) 45%,
+    rgba(196, 164, 104, 0.12) 47%,
+    transparent 48%
+  );
+  background-size: 64px 32px;
+}
+
+/* Editorial ambient drift when motion is active */
+@keyframes tavlo-drift {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.tavlo-motion-float {
+  animation: tavlo-drift 6s ease-in-out infinite;
+}
