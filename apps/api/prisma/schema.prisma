@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique @db.VarChar(255)
+  passwordHash String    @map("password_hash") @db.Text
+  displayName  String?   @map("display_name") @db.VarChar(100)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  sessions  Session[]
+  workspace Workspace?
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.Char(64)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz()
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz()
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  ownerId   String   @unique @map("owner_id") @db.Uuid
+  name      String   @default("Personal Workspace") @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  pages       Page[]
+  pageLinks   PageLink[]
+  tags        Tag[]
+  collections Collection[]
+
+  @@map("workspaces")
+}
+
+model Page {
+  id           String                   @id @default(uuid()) @db.Uuid
+  workspaceId  String                   @map("workspace_id") @db.Uuid
+  parentPageId String?                  @map("parent_page_id") @db.Uuid
+  sortOrder    Int                      @default(0) @map("sort_order")
+  title        String                   @default("Untitled") @db.VarChar(300)
+  contentJson  Json                     @map("content_json") @db.JsonB
+  contentText  String                   @default("") @map("content_text") @db.Text
+  searchVector Unsupported("tsvector")? @map("search_vector")
+  version      Int                      @default(1)
+  isArchived   Boolean                  @default(false) @map("is_archived")
+  deletedAt    DateTime?                @map("deleted_at") @db.Timestamptz()
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime                 @updatedAt @map("updated_at") @db.Timestamptz()
+
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parentPage      Page?            @relation("PageHierarchy", fields: [parentPageId], references: [id], onDelete: SetNull)
+  childPages      Page[]           @relation("PageHierarchy")
+  outgoingLinks   PageLink[]       @relation("SourcePageLinks")
+  incomingLinks   PageLink[]       @relation("TargetPageLinks")
+  pageTags        PageTag[]
+  collectionPages CollectionPage[]
+  revisions       PageRevision[]
+
+  @@index([workspaceId, deletedAt, parentPageId, sortOrder])
+  @@index([workspaceId, updatedAt(sort: Desc)])
+  @@map("pages")
+}
+
+model PageLink {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @map("workspace_id") @db.Uuid
+  sourcePageId   String   @map("source_page_id") @db.Uuid
+  targetPageId   String   @map("target_page_id") @db.Uuid
+  contextSnippet String?  @map("context_snippet") @db.VarChar(300)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  workspace  Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sourcePage Page      @relation("SourcePageLinks", fields: [sourcePageId], references: [id], onDelete: Cascade)
+  targetPage Page      @relation("TargetPageLinks", fields: [targetPageId], references: [id], onDelete: Cascade)
+
+  @@unique([sourcePageId, targetPageId])
+  @@index([targetPageId])
+  @@index([workspaceId, sourcePageId])
+  @@map("page_links")
+}
+
+model Tag {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String   @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pageTags  PageTag[]
+
+  @@map("tags")
+}
+
+model PageTag {
+  pageId    String   @map("page_id") @db.Uuid
+  tagId     String   @map("tag_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([pageId, tagId])
+  @@map("page_tags")
+}
+
+model Collection {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @map("workspace_id") @db.Uuid
+  name        String   @db.VarChar(120)
+  description String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  workspace       Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  collectionPages CollectionPage[]
+
+  @@map("collections")
+}
+
+model CollectionPage {
+  collectionId String   @map("collection_id") @db.Uuid
+  pageId       String   @map("page_id") @db.Uuid
+  sortOrder    Int      @default(0) @map("sort_order")
+  addedAt      DateTime @default(now()) @map("added_at") @db.Timestamptz()
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  page       Page       @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, pageId])
+  @@map("collection_pages")
+}
+
+model PageRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  title       String   @db.VarChar(300)
+  contentJson Json     @map("content_json") @db.JsonB
+  reason      String   @db.VarChar(32)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt(sort: Desc)])
+  @@map("page_revisions")
+}
