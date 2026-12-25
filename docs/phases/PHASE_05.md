@@ -36,5 +36,11 @@ Integrate TipTap rich-text editor for structured writing, implement server-side 
 ## 8. Non-Goals
 - No `[[` internal linking (Phase 06) or revision snapshots (Phase 11).
 
-## 9. Exit Gate
-Editor writes, autosaves, handles errors/conflicts gracefully, and passes all E2E persistence tests.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified**:
+  - Backend TipTap JSON schema & 512 KB payload validation + server-side `contentText` extraction (`tiptap-content.utils.ts`, unit tests `tiptap-content.utils.spec.ts`).
+  - `PATCH /api/v1/pages/:id` persisting `contentJson` & server-derived `contentText` with `expectedVersion` optimistic concurrency (`409 CONFLICT`) and workspace isolation (`pages.integration.spec.ts`).
+  - TipTap editor (`RichTextEditor.tsx`) with StarterKit (H1–H3, paragraphs, bold, italic, strike, inline code, bullet/ordered lists, blockquote, code block, horizontal rule), `TaskList`/`TaskItem`, HTTP/HTTPS `Link`, Placeholder, and accessible editorial toolbar.
+  - Serialized autosave state machine (`usePageAutosave.ts`, unit tests `usePageAutosave.test.ts`) with `1000ms` debounce, blur/`Cmd+S`/`Ctrl+S` flush, in-flight edit queuing, stale-response protection, `Save failed — Retry`, `409` non-destructive conflict banner + reload confirmation dialog, and `beforeunload` guard.
+  - Playwright E2E + Axe verification (`phase05.editor.spec.ts`) covering formatted blocks, reload persistence, `contentText` persistence, in-flight edits, failed save retry, `409` conflict recovery, and `375px` mobile layout.
+- **Blocked / Not started**: None. Phase 05 exit gate is satisfied.

@@ -14,10 +14,14 @@ test.describe('Phase 04 — Nested Pages, Tree & Trash E2E', () => {
     await page.getByRole('button', { name: 'Create workspace' }).click();
 
     await expect(page).toHaveURL(/\/app\/pages\/.+/);
+    await expect(page.getByRole('treeitem', { name: /Welcome to Tavlo/ })).toBeVisible();
 
     // 1. Create a root page
-    await page.getByRole('button', { name: 'New page' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Untitled' })).toBeVisible();
+    await page
+      .getByRole('complementary', { name: 'Workspace navigation' })
+      .getByRole('button', { name: 'New page' })
+      .click();
+    await expect(page.getByLabel('Page title')).toHaveValue('Untitled');
 
     // Rename root page to "Projects"
     await page.getByRole('button', { name: 'Actions for Untitled' }).click();
@@ -70,7 +74,7 @@ test.describe('Phase 04 — Nested Pages, Tree & Trash E2E', () => {
     await expect(page.getByText('Restored "Nested Note".')).toBeVisible();
 
     await page.getByRole('link', { name: 'Open restored page →' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Nested Note' })).toBeVisible();
+    await expect(page.getByLabel('Page title')).toHaveValue('Nested Note');
   });
 
   test('sidebar drawer and page tree remain responsive at 375px without horizontal overflow', async ({

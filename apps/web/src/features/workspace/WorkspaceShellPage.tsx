@@ -607,6 +607,7 @@ export function WorkspaceShellPage() {
             ) : activePage ? (
               <>
                 <div className="border-b border-hairline pb-4">
+                  <h1 className="sr-only">{titleDraft || 'Untitled'}</h1>
                   <input
                     aria-label="Page title"
                     value={titleDraft}

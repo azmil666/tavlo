@@ -27,6 +27,13 @@ function isValidHttpUrl(value: string): boolean {
   }
 }
 
+function normalizeContentJson(json: Record<string, unknown>): Record<string, unknown> {
+  if (json.type === 'doc' && (!Array.isArray(json.content) || json.content.length === 0)) {
+    return { type: 'doc', content: [{ type: 'paragraph' }] };
+  }
+  return json;
+}
+
 interface ToolbarButtonProps {
   label: string;
   shortLabel: string;
@@ -39,6 +46,7 @@ function ToolbarButton({ label, shortLabel, active, disabled, onClick }: Toolbar
   return (
     <button
       type="button"
+      onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
@@ -48,7 +56,7 @@ function ToolbarButton({ label, shortLabel, active, disabled, onClick }: Toolbar
         active ? 'bg-tint-indigo text-indigo' : 'text-ink-secondary hover:bg-surface hover:text-ink'
       }`}
     >
-      {shortLabel}
+      <span aria-hidden="true">{shortLabel}</span>
     </button>
   );
 }
@@ -95,8 +103,15 @@ export function RichTextEditor({
         placeholder: 'Start writing your note…',
       }),
     ],
-    content: contentJson,
+    content: normalizeContentJson(contentJson),
     editable,
+    editorProps: {
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': 'Page content',
+      },
+    },
     onUpdate: ({ editor: ed }) => {
       if (suppressNextUpdateRef.current) {
         suppressNextUpdateRef.current = false;
@@ -123,7 +138,7 @@ export function RichTextEditor({
     ) {
       lastLoadedRef.current = { pageId, key: contentRevisionKey };
       suppressNextUpdateRef.current = true;
-      editor.commands.setContent(contentJson, false);
+      editor.commands.setContent(normalizeContentJson(contentJson), false);
       suppressNextUpdateRef.current = false;
     }
   }, [editor, pageId, contentRevisionKey, contentJson]);
@@ -160,21 +175,21 @@ export function RichTextEditor({
         className="flex flex-wrap items-center gap-1 border-y border-hairline bg-canvas py-1.5"
       >
         <ToolbarButton
-          label="Heading 1"
+          label="H1 Heading 1"
           shortLabel="H1"
           active={editor?.isActive('heading', { level: 1 })}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
         />
         <ToolbarButton
-          label="Heading 2"
+          label="H2 Heading 2"
           shortLabel="H2"
           active={editor?.isActive('heading', { level: 2 })}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
         />
         <ToolbarButton
-          label="Heading 3"
+          label="H3 Heading 3"
           shortLabel="H3"
           active={editor?.isActive('heading', { level: 3 })}
           disabled={!editor}
@@ -184,35 +199,35 @@ export function RichTextEditor({
         <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
 
         <ToolbarButton
-          label="Bold"
+          label="B Bold"
           shortLabel="B"
           active={editor?.isActive('bold')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleBold().run()}
         />
         <ToolbarButton
-          label="Italic"
+          label="I Italic"
           shortLabel="I"
           active={editor?.isActive('italic')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleItalic().run()}
         />
         <ToolbarButton
-          label="Strikethrough"
+          label="S Strikethrough"
           shortLabel="S"
           active={editor?.isActive('strike')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleStrike().run()}
         />
         <ToolbarButton
-          label="Inline code"
+          label="</> Inline code"
           shortLabel="</>"
           active={editor?.isActive('code')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleCode().run()}
         />
         <ToolbarButton
-          label="External link"
+          label="Link"
           shortLabel="Link"
           active={editor?.isActive('link')}
           disabled={!editor}
@@ -222,28 +237,28 @@ export function RichTextEditor({
         <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
 
         <ToolbarButton
-          label="Bullet list"
+          label="• List Bullet list"
           shortLabel="• List"
           active={editor?.isActive('bulletList')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleBulletList().run()}
         />
         <ToolbarButton
-          label="Ordered list"
+          label="1. List Ordered list"
           shortLabel="1. List"
           active={editor?.isActive('orderedList')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleOrderedList().run()}
         />
         <ToolbarButton
-          label="Task list"
+          label="☑ Tasks Task list"
           shortLabel="☑ Tasks"
           active={editor?.isActive('taskList')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleTaskList().run()}
         />
         <ToolbarButton
-          label="Blockquote"
+          label="Quote"
           shortLabel="Quote"
           active={editor?.isActive('blockquote')}
           disabled={!editor}
@@ -251,13 +266,13 @@ export function RichTextEditor({
         />
         <ToolbarButton
           label="Code block"
-          shortLabel="Code"
+          shortLabel="Code block"
           active={editor?.isActive('codeBlock')}
           disabled={!editor}
           onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
         />
         <ToolbarButton
-          label="Horizontal rule"
+          label="— Horizontal rule"
           shortLabel="—"
           disabled={!editor}
           onClick={() => editor?.chain().focus().setHorizontalRule().run()}
