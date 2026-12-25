@@ -35,5 +35,11 @@ Implement workspace-scoped Tags and Collections CRUD, page tagging/collection as
 ## 8. Non-Goals
 - No nested tag hierarchies or Notion-style collection database views.
 
-## 9. Exit Gate
-Tags and Collections CRUD, page associations, and browse views pass integration and E2E tests.
+## 9. Exit Gate & Implementation Status
+- **Milestone 1 (Backend) — Completed and verified**:
+  - `TaxonomyModule` (`TagsController`, `PageTagsController`, `CollectionsController`, `TaxonomyService`, `taxonomy.dto.ts`) registered in `AppModule`.
+  - Tags APIs (`GET/POST /api/v1/tags`, `DELETE /api/v1/tags/:id`, `PUT /api/v1/pages/:id/tags` with transactional replacement, `tagIds` deduplication, and `[]` clear, `GET /api/v1/tags/:id/pages` excluding soft-deleted pages).
+  - Collections APIs (`GET/POST /api/v1/collections`, `GET/PATCH/DELETE /api/v1/collections/:id`, `POST /api/v1/collections/:id/pages` with `409` duplicate guard, `DELETE /api/v1/collections/:id/pages/:pageId`).
+  - `PagesService.getPageById` updated to return assigned `tags` and `collections`.
+  - PostgreSQL integration tests added in `apps/api/test/taxonomy.integration.spec.ts`.
+- **Milestone 2+ (Frontend UI & E2E) — Not started**: Tag/Collection picker UI, Sidebar links, and `/app/collections`, `/app/collections/:id`, `/app/tags/:id` views remain pending. Phase 08 exit gate is not yet complete.

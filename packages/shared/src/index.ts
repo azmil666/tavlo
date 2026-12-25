@@ -110,6 +110,32 @@ export interface PageGraphResponse {
   edges: GraphEdgeDto[];
 }
 
+export interface TagDto {
+  id: string;
+  name: string;
+  pageCount: number;
+  createdAt: string;
+}
+
+export interface TagPagesResponse {
+  tag: { id: string; name: string };
+  pages: Array<{ id: string; title: string; updatedAt: string }>;
+}
+
+export interface CollectionDto {
+  id: string;
+  name: string;
+  description: string | null;
+  pageCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CollectionDetailResponse {
+  collection: CollectionDto;
+  pages: Array<{ id: string; title: string; sortOrder: number; updatedAt: string }>;
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

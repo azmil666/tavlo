@@ -113,6 +113,16 @@ export class PagesService {
         workspaceId,
         ...(includeDeleted ? {} : { deletedAt: null }),
       },
+      include: {
+        pageTags: {
+          orderBy: { tag: { name: 'asc' } },
+          select: { tag: { select: { id: true, name: true } } },
+        },
+        collectionPages: {
+          orderBy: { collection: { name: 'asc' } },
+          select: { collection: { select: { id: true, name: true } } },
+        },
+      },
     });
 
     if (!page) {
@@ -121,8 +131,8 @@ export class PagesService {
 
     return {
       page: this.toPageSummary(page),
-      tags: [],
-      collections: [],
+      tags: page.pageTags.map((pt) => pt.tag),
+      collections: page.collectionPages.map((cp) => cp.collection),
     };
   }
 

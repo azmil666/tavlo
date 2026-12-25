@@ -4,11 +4,12 @@ import { CsrfOriginGuard } from './common/guards/csrf-origin.guard';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { PagesModule } from './modules/pages/pages.module';
+import { TaxonomyModule } from './modules/taxonomy/taxonomy.module';
 import { WorkspaceModule } from './modules/workspace/workspace.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, WorkspaceModule, PagesModule],
+  imports: [PrismaModule, AuthModule, WorkspaceModule, PagesModule, TaxonomyModule],
   controllers: [HealthController],
   providers: [
     {

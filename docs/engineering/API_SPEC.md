@@ -53,20 +53,20 @@
 - `GET /api/v1/pages/:id/graph?depth=1` (`depth` clamped to `1 | 2`) -> `200 { centerPageId, nodes: [{ id, title, isCenter, hop }], edges: [{ source, target }] }`
 
 ### Tags (`/api/v1/tags`)
-- `GET /api/v1/tags` -> `200 { tags: [{ id, name, pageCount }] }`
-- `POST /api/v1/tags` — Body: `{ name }` -> `201 { tag }`
-- `DELETE /api/v1/tags/:id` -> `204`
-- `PUT /api/v1/pages/:id/tags` — Body: `{ tagIds: string[] }` -> `200 { tags }`
-- `GET /api/v1/tags/:id/pages` -> `200 { tag, pages }`
+- `GET /api/v1/tags` -> `200 { tags: [{ id, name, pageCount, createdAt }] }` (`pageCount` reflects active non-deleted pages).
+- `POST /api/v1/tags` — Body: `{ name }` -> `201 { tag }` (`409 CONFLICT` on case-insensitive duplicate within workspace).
+- `DELETE /api/v1/tags/:id` -> `204` (deletes tag & `page_tags` associations without deleting pages).
+- `PUT /api/v1/pages/:id/tags` — Body: `{ tagIds: string[] }` -> `200 { tags: [{ id, name }] }` (transactionally replaces page tags; deduplicates `tagIds`; `[]` removes all tags; returns `404` if page or any tag is outside workspace).
+- `GET /api/v1/tags/:id/pages` -> `200 { tag: { id, name }, pages: [{ id, title, updatedAt }] }` (active non-deleted pages only).
 
 ### Collections (`/api/v1/collections`)
-- `GET /api/v1/collections` -> `200 { collections: [{ id, name, description, pageCount }] }`
-- `POST /api/v1/collections` — Body: `{ name, description? }` -> `201 { collection }`
-- `GET /api/v1/collections/:id` -> `200 { collection, pages }`
-- `PATCH /api/v1/collections/:id` — Body: `{ name?, description? }` -> `200 { collection }`
-- `DELETE /api/v1/collections/:id` -> `204`
-- `POST /api/v1/collections/:id/pages` — Body: `{ pageId }` -> `201`
-- `DELETE /api/v1/collections/:id/pages/:pageId` -> `204`
+- `GET /api/v1/collections` -> `200 { collections: [{ id, name, description, pageCount, createdAt, updatedAt }] }` (`pageCount` reflects active non-deleted pages).
+- `POST /api/v1/collections` — Body: `{ name, description? }` -> `201 { collection }` (`409 CONFLICT` on case-insensitive duplicate).
+- `GET /api/v1/collections/:id` -> `200 { collection, pages: [{ id, title, sortOrder, updatedAt }] }` (active non-deleted pages ordered by `sortOrder`).
+- `PATCH /api/v1/collections/:id` — Body: `{ name?, description? }` -> `200 { collection }` (`409 CONFLICT` on case-insensitive duplicate name).
+- `DELETE /api/v1/collections/:id` -> `204` (deletes collection & `collection_pages` associations without deleting member pages).
+- `POST /api/v1/collections/:id/pages` — Body: `{ pageId }` -> `201 { collectionId, pageId, sortOrder }` (`409 CONFLICT` if already in collection; `404` if collection or active page is outside workspace).
+- `DELETE /api/v1/collections/:id/pages/:pageId` -> `204` (`404` if collection or association not found).
 
 ### Search & Discovery (`/api/v1/search`, `/api/v1/pages/:id/related`)
 - `GET /api/v1/search?q=&tagId=&collectionId=&limit=20&offset=0` -> `200 { results: [{ id, title, snippet, rank, updatedAt, tags }], total }`
