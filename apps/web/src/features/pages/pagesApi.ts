@@ -1,6 +1,7 @@
 import type {
   BacklinksResponse,
   PageDetailResponse,
+  PageGraphResponse,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
@@ -22,6 +23,10 @@ export function fetchPageById(pageId: string): Promise<PageDetailResponse> {
 
 export function fetchPageBacklinks(pageId: string): Promise<BacklinksResponse> {
   return apiRequest<BacklinksResponse>(`/api/v1/pages/${pageId}/backlinks`);
+}
+
+export function fetchPageGraph(pageId: string, depth: 1 | 2 = 1): Promise<PageGraphResponse> {
+  return apiRequest<PageGraphResponse>(`/api/v1/pages/${pageId}/graph?depth=${depth}`);
 }
 
 export function createPage(input: {

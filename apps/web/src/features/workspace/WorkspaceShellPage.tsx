@@ -1,5 +1,10 @@
-import type { BacklinkDto, PageSummaryDto, PageTreeNodeDto } from '@tavlo/shared';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  BacklinkDto,
+  PageGraphResponse,
+  PageSummaryDto,
+  PageTreeNodeDto,
+} from '@tavlo/shared';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
@@ -28,6 +33,7 @@ import {
   createPage,
   fetchPageBacklinks,
   fetchPageById,
+  fetchPageGraph,
   fetchPageTree,
   fetchTrashPages,
   movePage,
@@ -35,6 +41,8 @@ import {
   softDeletePage,
   updatePage,
 } from '../pages/pagesApi';
+
+const LocalGraphCanvas = lazy(() => import('../graph/LocalGraphCanvas'));
 
 function findFirstPageId(nodes: PageTreeNodeDto[]): string | null {
   return nodes[0]?.id ?? null;
@@ -92,6 +100,11 @@ export function WorkspaceShellPage() {
   const [backlinks, setBacklinks] = useState<BacklinkDto[]>([]);
   const [backlinksLoading, setBacklinksLoading] = useState(false);
   const [backlinksError, setBacklinksError] = useState<string | null>(null);
+  const [graphData, setGraphData] = useState<PageGraphResponse | null>(null);
+  const [graphDepth, setGraphDepth] = useState<1 | 2>(1);
+  const [graphLoading, setGraphLoading] = useState(false);
+  const [graphError, setGraphError] = useState<string | null>(null);
+  const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string | null>(null);
 
   const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
 
@@ -105,6 +118,19 @@ export function WorkspaceShellPage() {
       setBacklinksError('Unable to load backlinks.');
     } finally {
       setBacklinksLoading(false);
+    }
+  }, []);
+
+  const loadGraph = useCallback(async (targetId: string, depth: 1 | 2) => {
+    setGraphLoading(true);
+    setGraphError(null);
+    try {
+      const data = await fetchPageGraph(targetId, depth);
+      setGraphData(data);
+    } catch {
+      setGraphError('Unable to load local graph.');
+    } finally {
+      setGraphLoading(false);
     }
   }, []);
 
@@ -122,6 +148,7 @@ export function WorkspaceShellPage() {
       setActivePage(savedPage);
       setTreePages((prev) => updateNodeTitleInTree(prev, savedPage.id, savedPage.title));
       void loadBacklinks(savedPage.id);
+      void loadGraph(savedPage.id, graphDepth);
     },
   });
 
@@ -164,9 +191,13 @@ export function WorkspaceShellPage() {
       setPageNotFound(false);
       setBacklinks([]);
       setBacklinksError(null);
+      setGraphData(null);
+      setGraphError(null);
+      setSelectedGraphNodeId(null);
       return;
     }
 
+    setSelectedGraphNodeId(pageId);
     void loadBacklinks(pageId);
 
     let cancelled = false;
@@ -202,6 +233,11 @@ export function WorkspaceShellPage() {
       cancelled = true;
     };
   }, [pageId, resetForPage]);
+
+  useEffect(() => {
+    if (!pageId) return;
+    void loadGraph(pageId, graphDepth);
+  }, [pageId, graphDepth, loadGraph]);
 
   const handleCreateLinkedPage = useCallback(
     async (title: string): Promise<LinkablePageItem | null> => {
@@ -341,6 +377,7 @@ export function WorkspaceShellPage() {
         }
       } else if (pageId) {
         void loadBacklinks(pageId);
+        void loadGraph(pageId, graphDepth);
       }
     } catch (error: unknown) {
       setToastError(
@@ -581,6 +618,37 @@ export function WorkspaceShellPage() {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-label="Local graph" className="space-y-2">
+        <h3 className="text-xs font-semibold text-ink">Local Graph</h3>
+        {!pageId ? (
+          <div className="rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink-secondary">
+            Select a page to explore its local knowledge graph.
+          </div>
+        ) : (
+          <Suspense
+            fallback={
+              <div style={{ height: '240px' }}>
+                <Skeleton className="h-full w-full" />
+              </div>
+            }
+          >
+            <LocalGraphCanvas
+              graph={graphData}
+              loading={graphLoading}
+              error={graphError}
+              depth={graphDepth}
+              onDepthChange={setGraphDepth}
+              selectedNodeId={selectedGraphNodeId}
+              onSelectNode={setSelectedGraphNodeId}
+              onNavigateNode={handleSelectPage}
+              onRetry={() => void loadGraph(pageId, graphDepth)}
+              onExpand={() => navigate(`/app/graph?center=${pageId}`)}
+              height={240}
+            />
+          </Suspense>
         )}
       </section>
 
