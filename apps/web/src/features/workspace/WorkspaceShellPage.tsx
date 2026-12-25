@@ -114,15 +114,16 @@ export function WorkspaceShellPage() {
   const [availableCollections, setAvailableCollections] = useState<CollectionDto[]>([]);
   const [pageTags, setPageTags] = useState<Array<{ id: string; name: string }>>([]);
   const [pageCollections, setPageCollections] = useState<Array<{ id: string; name: string }>>([]);
+  const [sidebarTagsOpen, setSidebarTagsOpen] = useState(false);
 
   const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
 
   const loadTaxonomy = useCallback(async () => {
     const [tagsRes, colsRes] = await Promise.allSettled([fetchTags(), fetchCollections()]);
-    if (tagsRes.status === 'fulfilled') {
+    if (tagsRes.status === 'fulfilled' && Array.isArray(tagsRes.value?.tags)) {
       setAvailableTags(tagsRes.value.tags);
     }
-    if (colsRes.status === 'fulfilled') {
+    if (colsRes.status === 'fulfilled' && Array.isArray(colsRes.value?.collections)) {
       setAvailableCollections(colsRes.value.collections);
     }
   }, []);
@@ -525,23 +526,89 @@ export function WorkspaceShellPage() {
         />
 
         <section aria-label="Collections">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-            Collections
-          </h2>
-          <div className="mt-2 flex items-center gap-2 px-2.5 py-1.5 text-xs text-ink-secondary">
-            <FolderIcon className="h-3.5 w-3.5 shrink-0" />
-            <span>No collections yet</span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
+              Collections
+            </h2>
+            <Link
+              to="/app/collections"
+              onClick={() => setLeftDrawerMobile(false)}
+              className="text-xs font-medium text-indigo hover:underline focus-visible:outline-2 focus-visible:outline-indigo"
+            >
+              Manage
+            </Link>
           </div>
+          {availableCollections.length === 0 ? (
+            <Link
+              to="/app/collections"
+              onClick={() => setLeftDrawerMobile(false)}
+              className="mt-2 flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs text-ink-secondary transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+            >
+              <FolderIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>No collections yet</span>
+            </Link>
+          ) : (
+            <ul className="mt-2 max-h-36 space-y-0.5 overflow-y-auto">
+              {availableCollections.map((col) => (
+                <li key={col.id}>
+                  <Link
+                    to={`/app/collections/${col.id}`}
+                    onClick={() => setLeftDrawerMobile(false)}
+                    className="flex min-h-8 items-center justify-between gap-2 rounded-md px-2.5 py-1 text-xs text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-indigo"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <FolderIcon className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+                      <span className="truncate">{col.name}</span>
+                    </span>
+                    <span className="shrink-0 text-[11px] text-ink-muted">{col.pageCount}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section aria-label="Tags">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
-            Tags
-          </h2>
-          <div className="mt-2 flex items-center gap-2 px-2.5 py-1.5 text-xs text-ink-secondary">
-            <TagIcon className="h-3.5 w-3.5 shrink-0" />
-            <span>No tags yet</span>
-          </div>
+          <button
+            type="button"
+            aria-expanded={sidebarTagsOpen}
+            onClick={() => setSidebarTagsOpen((prev) => !prev)}
+            className="flex w-full items-center justify-between gap-2 rounded px-0.5 py-0.5 text-left focus-visible:outline-2 focus-visible:outline-indigo"
+          >
+            <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-secondary">
+              Tags
+            </h2>
+            <span className="text-[11px] font-medium text-ink-secondary">
+              {availableTags.length} · {sidebarTagsOpen ? 'Hide' : 'Show'}
+            </span>
+          </button>
+
+          {sidebarTagsOpen ? (
+            availableTags.length === 0 ? (
+              <div className="mt-2 flex items-center gap-2 px-2.5 py-1.5 text-xs text-ink-secondary">
+                <TagIcon className="h-3.5 w-3.5 shrink-0" />
+                <span>No tags yet</span>
+              </div>
+            ) : (
+              <ul className="mt-2 max-h-36 space-y-0.5 overflow-y-auto">
+                {availableTags.map((tag) => (
+                  <li key={tag.id}>
+                    <Link
+                      to={`/app/tags/${tag.id}`}
+                      onClick={() => setLeftDrawerMobile(false)}
+                      className="flex min-h-8 items-center justify-between gap-2 rounded-md px-2.5 py-1 text-xs text-ink transition-colors hover:bg-canvas focus-visible:outline-2 focus-visible:outline-indigo"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <TagIcon className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
+                        <span className="truncate">{tag.name}</span>
+                      </span>
+                      <span className="shrink-0 text-[11px] text-ink-muted">{tag.pageCount}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )
+          ) : null}
         </section>
 
         <div>

@@ -7,6 +7,9 @@ import { GraphExplorerPage } from './features/graph/GraphExplorerPage';
 import { MarketingPage } from './features/marketing/MarketingPage';
 import { TrashPage } from './features/pages/TrashPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { CollectionDetailPage } from './features/taxonomy/CollectionDetailPage';
+import { CollectionsIndexPage } from './features/taxonomy/CollectionsIndexPage';
+import { TagDetailPage } from './features/taxonomy/TagDetailPage';
 import { WorkspaceShellPage } from './features/workspace/WorkspaceShellPage';
 
 export function App() {
@@ -23,6 +26,9 @@ export function App() {
             <Route path="/app" element={<WorkspaceShellPage />} />
             <Route path="/app/pages/:pageId" element={<WorkspaceShellPage />} />
             <Route path="/app/graph" element={<GraphExplorerPage />} />
+            <Route path="/app/collections" element={<CollectionsIndexPage />} />
+            <Route path="/app/collections/:id" element={<CollectionDetailPage />} />
+            <Route path="/app/tags/:id" element={<TagDetailPage />} />
             <Route path="/app/trash" element={<TrashPage />} />
             <Route path="/app/settings" element={<SettingsPage />} />
             <Route path="/app/*" element={<WorkspaceShellPage />} />

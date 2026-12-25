@@ -1,4 +1,9 @@
-import type { CollectionDto, TagDto } from '@tavlo/shared';
+import type {
+  CollectionDetailResponse,
+  CollectionDto,
+  TagDto,
+  TagPagesResponse,
+} from '@tavlo/shared';
 import { apiRequest } from '../../lib/api';
 
 export function fetchTags(): Promise<{ tags: TagDto[] }> {
@@ -10,6 +15,16 @@ export function createTag(name: string): Promise<{ tag: TagDto }> {
     method: 'POST',
     body: JSON.stringify({ name }),
   });
+}
+
+export function deleteTag(tagId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/tags/${tagId}`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchTagPages(tagId: string): Promise<TagPagesResponse> {
+  return apiRequest<TagPagesResponse>(`/api/v1/tags/${tagId}/pages`);
 }
 
 export function replacePageTags(
@@ -24,6 +39,36 @@ export function replacePageTags(
 
 export function fetchCollections(): Promise<{ collections: CollectionDto[] }> {
   return apiRequest<{ collections: CollectionDto[] }>('/api/v1/collections');
+}
+
+export function createCollection(input: {
+  name: string;
+  description?: string | null;
+}): Promise<{ collection: CollectionDto }> {
+  return apiRequest<{ collection: CollectionDto }>('/api/v1/collections', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchCollectionById(collectionId: string): Promise<CollectionDetailResponse> {
+  return apiRequest<CollectionDetailResponse>(`/api/v1/collections/${collectionId}`);
+}
+
+export function updateCollection(
+  collectionId: string,
+  input: { name?: string; description?: string | null },
+): Promise<{ collection: CollectionDto }> {
+  return apiRequest<{ collection: CollectionDto }>(`/api/v1/collections/${collectionId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteCollection(collectionId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/collections/${collectionId}`, {
+    method: 'DELETE',
+  });
 }
 
 export function addPageToCollection(

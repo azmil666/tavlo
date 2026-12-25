@@ -42,4 +42,11 @@ Implement workspace-scoped Tags and Collections CRUD, page tagging/collection as
   - Collections APIs (`GET/POST /api/v1/collections`, `GET/PATCH/DELETE /api/v1/collections/:id`, `POST /api/v1/collections/:id/pages` with `409` duplicate guard, `DELETE /api/v1/collections/:id/pages/:pageId`).
   - `PagesService.getPageById` updated to return assigned `tags` and `collections`.
   - PostgreSQL integration tests added in `apps/api/test/taxonomy.integration.spec.ts`.
-- **Milestone 2+ (Frontend UI & E2E) — Not started**: Tag/Collection picker UI, Sidebar links, and `/app/collections`, `/app/collections/:id`, `/app/tags/:id` views remain pending. Phase 08 exit gate is not yet complete.
+- **Milestone 2 (Page Metadata UI) — Completed and verified**:
+  - Added `taxonomyApi.ts` and `PageMetadataStrip.tsx` (tag chips, filterable tag combobox with inline `Create "<query>"`, collection picker, `409` conflict handling, `Escape` dismissal, and page-switch stale-response guards) integrated into `WorkspaceShellPage.tsx`.
+  - Unit tests (`PageMetadataStrip.test.tsx`) and Playwright E2E (`phase08.metadata.spec.ts`) verified.
+- **Milestone 3 (Browse Views & Sidebar Navigation) — Completed and verified**:
+  - Implemented `CollectionsIndexPage.tsx` (`/app/collections`), `CollectionDetailPage.tsx` (`/app/collections/:id`), and `TagDetailPage.tsx` (`/app/tags/:id`) inside `<ProtectedRoute />`.
+  - Integrated Collections shortcut + scrollable list and collapsed-by-default Tags section into `WorkspaceShellPage.tsx` left sidebar.
+  - Unit tests (`TaxonomyBrowsePages.test.tsx`) and Playwright E2E (`phase08.browse.spec.ts`) verified.
+- **Milestone 4 (Final Phase 08 Verification) — Not started**: Phase 08 exit gate is pending final milestone sign-off.
