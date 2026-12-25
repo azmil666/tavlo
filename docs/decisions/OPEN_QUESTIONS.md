@@ -63,7 +63,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-005 — Session Lifetime & Idle Expiry
-- **Status**: `OPEN`
+- **Status**: `RESOLVED (Phase 03)` — Approved **14-day sliding inactivity timeout** capped at **30-day absolute lifetime** from session creation (`DEC-013`). Inactivity expiry extends on authenticated activity without exceeding absolute expiry; expired sessions are rejected and revoked; browser cookie expiration stays synchronized.
 - **Why it matters**: Balances user convenience (not being logged out mid-week) against security exposure if a browser session is left unattended.
 - **Available alternatives**:
   1. **14-day sliding expiration** (extended when `last_seen_at` > 24h old) with **30-day absolute cap**.
@@ -91,7 +91,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-007 — Starter Welcome Page on Registration
-- **Status**: `OPEN`
+- **Status**: `RESOLVED (Phase 03)` — Approved creating **1 editable `"Welcome to Tavlo"` starter page** atomically inside the new user's workspace during registration (`DEC-014`), with concise introductory content (page creation, organisation, internal links, backlinks) and no additional sample pages, tags, or collections.
 - **Why it matters**: First-time users landing on an empty workspace may not immediately discover `[[` internal linking or tags.
 - **Available alternatives**:
   1. **Seed 1 editable `"Welcome to Tavlo"` page** explaining headings, `[[` linking, and tags.
