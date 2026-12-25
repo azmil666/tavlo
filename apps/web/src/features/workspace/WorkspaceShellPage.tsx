@@ -20,6 +20,7 @@ import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
 import { RichTextEditor } from '../editor/RichTextEditor';
+import { usePageAutosave, type SaveStatus } from '../editor/usePageAutosave';
 import { SidebarPageTree } from '../pages/SidebarPageTree';
 import {
   createPage,
@@ -59,9 +60,25 @@ export function WorkspaceShellPage() {
   const [treePages, setTreePages] = useState<PageTreeNodeDto[]>([]);
   const [treeLoading, setTreeLoading] = useState(true);
   const [activePage, setActivePage] = useState<PageSummaryDto | null>(null);
+  const [titleDraft, setTitleDraft] = useState('');
+  const [editorRevisionKey, setEditorRevisionKey] = useState(1);
   const [pageLoading, setPageLoading] = useState(false);
   const [pageNotFound, setPageNotFound] = useState(false);
   const [toastError, setToastError] = useState<string | null>(null);
+
+  const {
+    status: saveStatus,
+    queueChange,
+    flushNow,
+    resetForPage,
+  } = usePageAutosave({
+    page: activePage,
+    saveFn: (id, payload) => updatePage(id, payload),
+    onSaved: (savedPage) => {
+      setActivePage(savedPage);
+      setTreePages((prev) => updateNodeTitleInTree(prev, savedPage.id, savedPage.title));
+    },
+  });
 
   const workspaceName = auth?.workspace?.name ?? 'Personal Workspace';
   const userLabel = auth?.user?.displayName ?? auth?.user?.email ?? 'Workspace Member';
@@ -105,6 +122,9 @@ export function WorkspaceShellPage() {
       .then((res) => {
         if (!cancelled) {
           setActivePage(res.page);
+          setTitleDraft(res.page.title);
+          setEditorRevisionKey((k) => k + 1);
+          resetForPage(res.page);
         }
       })
       .catch((error: unknown) => {
@@ -126,7 +146,7 @@ export function WorkspaceShellPage() {
     return () => {
       cancelled = true;
     };
-  }, [pageId]);
+  }, [pageId, resetForPage]);
 
   const handleSelectPage = (id: string) => {
     setLeftDrawerMobile(false);
@@ -201,6 +221,40 @@ export function WorkspaceShellPage() {
     }
   };
 
+  const saveStatusBadge = (status: SaveStatus) => {
+    switch (status) {
+      case 'saved':
+        return { label: 'Saved', className: 'border-hairline bg-cream text-ink-secondary' };
+      case 'unsaved':
+        return { label: 'Unsaved changes', className: 'border-gold/40 bg-tint-gold text-ink' };
+      case 'saving':
+        return { label: 'Saving…', className: 'border-hairline bg-surface text-ink-secondary' };
+      case 'error':
+        return {
+          label: 'Save failed',
+          className: 'border-vermilion/40 bg-tint-vermilion text-vermilion-text',
+        };
+      case 'conflict':
+        return {
+          label: 'Conflict',
+          className: 'border-vermilion/40 bg-tint-vermilion text-vermilion-text',
+        };
+    }
+  };
+
+  // Cmd+S / Ctrl+S immediate save shortcut
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        if (activePage) {
+          event.preventDefault();
+          flushNow();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activePage, flushNow]);
   const handleLogout = async () => {
     if (auth) {
       await auth.logout();
@@ -422,6 +476,18 @@ export function WorkspaceShellPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {activePage ? (
+              <span
+                role="status"
+                aria-live="polite"
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  saveStatusBadge(saveStatus).className
+                }`}
+              >
+                {saveStatusBadge(saveStatus).label}
+              </span>
+            ) : null}
+
             <button
               type="button"
               onClick={() => setRightDrawerMobile(true)}
@@ -468,18 +534,31 @@ export function WorkspaceShellPage() {
               />
             ) : activePage ? (
               <>
-                <div className="border-b border-hairline pb-5">
-                  <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-                    {activePage.title}
-                  </h1>
+                <div className="border-b border-hairline pb-4">
+                  <input
+                    aria-label="Page title"
+                    value={titleDraft}
+                    onChange={(e) => {
+                      const nextTitle = e.target.value;
+                      setTitleDraft(nextTitle);
+                      setTreePages((prev) =>
+                        updateNodeTitleInTree(prev, activePage.id, nextTitle || 'Untitled'),
+                      );
+                      queueChange({ title: nextTitle });
+                    }}
+                    onBlur={() => flushNow()}
+                    placeholder="Untitled"
+                    className="w-full bg-transparent font-serif text-3xl font-semibold tracking-tight text-ink placeholder:text-ink-muted focus:outline-none sm:text-4xl"
+                  />
                   <p className="mt-2 text-xs text-ink-secondary">Version {activePage.version}</p>
                 </div>
 
                 <RichTextEditor
                   pageId={activePage.id}
                   contentJson={activePage.contentJson}
-                  contentRevisionKey={activePage.version}
-                  onChange={() => {}}
+                  contentRevisionKey={editorRevisionKey}
+                  onChange={(json) => queueChange({ contentJson: json })}
+                  onBlur={() => flushNow()}
                 />
               </>
             ) : (
