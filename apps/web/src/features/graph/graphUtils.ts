@@ -1,5 +1,62 @@
-import type { GraphEdgeDto, PageGraphResponse } from '@tavlo/shared';
+import type { GraphEdgeDto, GraphNodeDto, PageGraphResponse } from '@tavlo/shared';
 import type { ElementDefinition, StylesheetStyle } from 'cytoscape';
+
+export type DirectConnectionDirection = 'Incoming' | 'Outgoing' | 'Incoming & Outgoing';
+
+export interface DirectConnectionItem extends GraphNodeDto {
+  direction: DirectConnectionDirection;
+}
+
+export interface GroupedGraphConnections {
+  center: GraphNodeDto | null;
+  directConnections: DirectConnectionItem[];
+  secondHopConnections: GraphNodeDto[];
+}
+
+export function groupGraphConnections(graph: PageGraphResponse | null): GroupedGraphConnections {
+  if (!graph) {
+    return { center: null, directConnections: [], secondHopConnections: [] };
+  }
+
+  const center =
+    graph.nodes.find((n) => n.isCenter) ??
+    graph.nodes.find((n) => n.id === graph.centerPageId) ??
+    null;
+
+  const outgoingFromCenter = new Set<string>();
+  const incomingToCenter = new Set<string>();
+  if (center) {
+    for (const edge of graph.edges) {
+      if (edge.source === center.id) outgoingFromCenter.add(edge.target);
+      if (edge.target === center.id) incomingToCenter.add(edge.source);
+    }
+  }
+
+  const seenDirect = new Set<string>();
+  const directConnections: DirectConnectionItem[] = [];
+  const seenSecondHop = new Set<string>();
+  const secondHopConnections: GraphNodeDto[] = [];
+
+  for (const node of graph.nodes) {
+    if (center && node.id === center.id) continue;
+
+    if (node.hop === 1) {
+      if (seenDirect.has(node.id)) continue;
+      seenDirect.add(node.id);
+      const isOut = outgoingFromCenter.has(node.id);
+      const isIn = incomingToCenter.has(node.id);
+      const direction: DirectConnectionDirection =
+        isOut && isIn ? 'Incoming & Outgoing' : isIn ? 'Incoming' : 'Outgoing';
+      directConnections.push({ ...node, direction });
+    } else if (node.hop === 2 && graph.depth === 2) {
+      if (seenSecondHop.has(node.id)) continue;
+      seenSecondHop.add(node.id);
+      secondHopConnections.push(node);
+    }
+  }
+
+  return { center, directConnections, secondHopConnections };
+}
 
 export function truncateGraphLabel(title: string, maxLength = 22): string {
   const normalized = title.trim() || 'Untitled';

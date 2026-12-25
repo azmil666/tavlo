@@ -28,6 +28,7 @@ import { useOptionalAuth } from '../auth/AuthContext';
 import type { LinkablePageItem, ResolvedLinkStatus } from '../editor/internalLinkUtils';
 import { RichTextEditor } from '../editor/RichTextEditor';
 import { usePageAutosave, type SaveStatus } from '../editor/usePageAutosave';
+import { ConnectionsList } from '../graph/ConnectionsList';
 import { SidebarPageTree } from '../pages/SidebarPageTree';
 import {
   createPage,
@@ -628,27 +629,40 @@ export function WorkspaceShellPage() {
             Select a page to explore its local knowledge graph.
           </div>
         ) : (
-          <Suspense
-            fallback={
-              <div style={{ height: '240px' }}>
-                <Skeleton className="h-full w-full" />
-              </div>
-            }
-          >
-            <LocalGraphCanvas
+          <div className="space-y-3">
+            <Suspense
+              fallback={
+                <div style={{ height: '240px' }}>
+                  <Skeleton className="h-full w-full" />
+                </div>
+              }
+            >
+              <LocalGraphCanvas
+                graph={graphData}
+                loading={graphLoading}
+                error={graphError}
+                depth={graphDepth}
+                onDepthChange={setGraphDepth}
+                selectedNodeId={selectedGraphNodeId}
+                onSelectNode={setSelectedGraphNodeId}
+                onNavigateNode={handleSelectPage}
+                onRetry={() => void loadGraph(pageId, graphDepth)}
+                onExpand={() => navigate(`/app/graph?center=${pageId}`)}
+                height={240}
+              />
+            </Suspense>
+
+            <ConnectionsList
               graph={graphData}
               loading={graphLoading}
               error={graphError}
               depth={graphDepth}
-              onDepthChange={setGraphDepth}
               selectedNodeId={selectedGraphNodeId}
               onSelectNode={setSelectedGraphNodeId}
               onNavigateNode={handleSelectPage}
               onRetry={() => void loadGraph(pageId, graphDepth)}
-              onExpand={() => navigate(`/app/graph?center=${pageId}`)}
-              height={240}
             />
-          </Suspense>
+          </div>
         )}
       </section>
 
