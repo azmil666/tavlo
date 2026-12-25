@@ -69,7 +69,11 @@
 - `DELETE /api/v1/collections/:id/pages/:pageId` -> `204` (`404` if collection or association not found).
 
 ### Search & Discovery (`/api/v1/search`, `/api/v1/pages/:id/related`)
-- `GET /api/v1/search?q=&tagId=&collectionId=&limit=20&offset=0` -> `200 { results: [{ id, title, snippet, rank, updatedAt, tags }], total }`
+- `GET /api/v1/search?q=&tagId=&collectionId=&limit=20&offset=0` -> `200 { results: [{ id, title, snippet, rank, updatedAt, tags: [{ id, name }] }], total, limit, offset }`
+  - `limit`: integer `1..100` (default `20`); `offset`: integer `>= 0` (default `0`).
+  - Empty or whitespace-only `q` returns recently updated active pages (`rank: 0`, `snippet: ""`) without invoking `websearch_to_tsquery`.
+  - Non-empty `q` ranks via `ts_rank_cd` and generates `\u0001...\u0002` delimited snippets via `ts_headline` after CTE pagination.
+  - Returns `400 VALIDATION_ERROR` for invalid UUIDs or out-of-range pagination; `404 NOT_FOUND` if `tagId` or `collectionId` does not exist in the authenticated workspace.
 - `GET /api/v1/pages/:id/related?limit=6` -> `200 { suggestions: [{ pageId, title, score, reasons: string[] }] }`
 
 ### Revisions (`/api/v1/pages/:id/revisions`)

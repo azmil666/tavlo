@@ -136,6 +136,27 @@ export interface CollectionDetailResponse {
   pages: Array<{ id: string; title: string; sortOrder: number; updatedAt: string }>;
 }
 
+export interface SearchResultTagDto {
+  id: string;
+  name: string;
+}
+
+export interface SearchResultDto {
+  id: string;
+  title: string;
+  snippet: string;
+  rank: number;
+  updatedAt: string;
+  tags: SearchResultTagDto[];
+}
+
+export interface SearchResponse {
+  results: SearchResultDto[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

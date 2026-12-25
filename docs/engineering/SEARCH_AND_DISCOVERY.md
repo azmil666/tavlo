@@ -12,11 +12,12 @@
 - **Index**: `GIN (search_vector)` on `pages`.
 - **Query Execution**:
   - Use `websearch_to_tsquery('english', $q)` (handles phrases, `-negation`, and OR safely without syntax exceptions).
+  - Paginate matching active pages in a CTE (`ORDER BY rank DESC, updated_at DESC, id ASC LIMIT $limit OFFSET $offset`) before evaluating `ts_headline`, ensuring `ts_headline` runs only on the returned result page.
   - Rank with `ts_rank_cd(search_vector, query)`.
-  - Generate snippet with `ts_headline('english', content_text, query, 'MaxFragments=2, MaxWords=22, MinWords=8, StartSel=<mark>, StopSel=</mark>')`.
-  - **XSS Safety**: Strip/escape raw HTML in `content_text` before or around `ts_headline` markers, or parse `<mark>...</mark>` into safe React `<span>` nodes without `dangerouslySetInnerHTML`.
-- **Filters**: `workspace_id = $workspaceId`, `deleted_at IS NULL`, optional `tagId` (`EXISTS` on `page_tags`), optional `collectionId` (`EXISTS` on `collection_pages`).
-- **Empty Query Fallback**: When `q` is empty, return most recently updated active pages (useful for Command Palette initial state).
+  - Generate snippet with `ts_headline('english', translate(content_text, chr(1) || chr(2), ''), query, 'MaxFragments=2, MaxWords=22, MinWords=8, StartSel=' || chr(1) || ', StopSel=' || chr(2))`.
+  - **XSS Safety**: Strip `\u0001` and `\u0002` control sentinels from `content_text` with `translate` before `ts_headline` so highlight boundaries are unambiguous and cannot be spoofed by user text (such as `<mark>` or nested `<<mark>mark>`), and parse `\u0001...\u0002` into safe React `<span>` / `<mark>` nodes without `dangerouslySetInnerHTML`.
+- **Filters**: `workspace_id = $workspaceId`, `deleted_at IS NULL`, optional `tagId` (`EXISTS` on `page_tags`), optional `collectionId` (`EXISTS` on `collection_pages`). Both `tagId` and `collectionId` are verified to belong to the authenticated workspace (`404 NOT_FOUND` otherwise).
+- **Empty Query Fallback**: When `q` is empty or whitespace-only, return most recently updated active pages (`updated_at DESC, id ASC`) with `rank: 0` and `snippet: ""`, without calling `websearch_to_tsquery`.
 
 ---
 
