@@ -49,4 +49,9 @@ Implement workspace-scoped Tags and Collections CRUD, page tagging/collection as
   - Implemented `CollectionsIndexPage.tsx` (`/app/collections`), `CollectionDetailPage.tsx` (`/app/collections/:id`), and `TagDetailPage.tsx` (`/app/tags/:id`) inside `<ProtectedRoute />`.
   - Integrated Collections shortcut + scrollable list and collapsed-by-default Tags section into `WorkspaceShellPage.tsx` left sidebar.
   - Unit tests (`TaxonomyBrowsePages.test.tsx`) and Playwright E2E (`phase08.browse.spec.ts`) verified.
-- **Milestone 4 (Final Phase 08 Verification) — Not started**: Phase 08 exit gate is pending final milestone sign-off.
+- **Milestone 4 (Final Phase 08 Verification) — Completed and verified**:
+  - Added immediate sidebar taxonomy count refresh on page soft-deletion in `apps/web/src/features/workspace/WorkspaceShellPage.tsx`.
+  - Expanded PostgreSQL integration coverage in `apps/api/test/taxonomy.integration.spec.ts` (whitespace trimming, empty/whitespace-only name `400` validation, trash/restore for tags & collections, permanent deletion cascade, and double-delete `404`).
+  - Added Playwright acceptance test `e2e/tests/phase08.acceptance.spec.ts` verifying multi-tag/multi-collection workflows, independent deletion, reload persistence, and trash/restore behavior.
+  - Verified full regression suite: `pnpm build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `@tavlo/web` unit tests (14 files, 33 tests passed), `test:integration` (6 suites, 26 tests passed), and `pnpm test:e2e` (23 passed).
+  - Known limitations: None. Phase 08 exit gate is satisfied.

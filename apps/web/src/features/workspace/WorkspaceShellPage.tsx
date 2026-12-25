@@ -398,6 +398,7 @@ export function WorkspaceShellPage() {
     try {
       await softDeletePage(id);
       const updated = await loadTree();
+      void loadTaxonomy();
       if (pageId === id) {
         const nextId = findFirstPageId(updated);
         if (nextId) {

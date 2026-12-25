@@ -260,4 +260,85 @@ describe('Taxonomy Integration (Tags & Collections)', () => {
       .expect(404);
     await agentB.delete(`/api/v1/collections/${col2.id}`).set(CSRF_HEADERS).expect(404);
   });
+
+  it('handles trash/restore, permanent deletion cascade cleanup, trimming, empty names, and double deletes', async () => {
+    const { agent } = await registerAgent('edge-tax@tavlo.local');
+
+    // Whitespace trimming & empty/whitespace-only name rejection
+    await agent.post('/api/v1/tags').set(CSRF_HEADERS).send({ name: '   ' }).expect(400);
+    await agent.post('/api/v1/collections').set(CSRF_HEADERS).send({ name: '   ' }).expect(400);
+
+    const trimmedTag = (
+      await agent
+        .post('/api/v1/tags')
+        .set(CSRF_HEADERS)
+        .send({ name: '  Trimmed Tag  ' })
+        .expect(201)
+    ).body.tag;
+    expect(trimmedTag.name).toBe('Trimmed Tag');
+
+    const col = (
+      await agent
+        .post('/api/v1/collections')
+        .set(CSRF_HEADERS)
+        .send({ name: '  Trimmed Col  ' })
+        .expect(201)
+    ).body.collection;
+    expect(col.name).toBe('Trimmed Col');
+
+    const pg = (
+      await agent
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'Lifecycle Page' })
+        .expect(201)
+    ).body.page;
+
+    await agent
+      .put(`/api/v1/pages/${pg.id}/tags`)
+      .set(CSRF_HEADERS)
+      .send({ tagIds: [trimmedTag.id] })
+      .expect(200);
+    await agent
+      .post(`/api/v1/collections/${col.id}/pages`)
+      .set(CSRF_HEADERS)
+      .send({ pageId: pg.id })
+      .expect(201);
+
+    // Trash page -> excluded from tag/collection browse & counts
+    await agent.delete(`/api/v1/pages/${pg.id}`).set(CSRF_HEADERS).expect(204);
+    expect((await agent.get(`/api/v1/tags/${trimmedTag.id}/pages`).expect(200)).body.pages).toEqual(
+      [],
+    );
+    expect((await agent.get(`/api/v1/collections/${col.id}`).expect(200)).body.pages).toEqual([]);
+    expect((await agent.get('/api/v1/tags').expect(200)).body.tags[0].pageCount).toBe(0);
+    expect((await agent.get('/api/v1/collections').expect(200)).body.collections[0].pageCount).toBe(
+      0,
+    );
+
+    // Restore page -> associations & counts restored
+    await agent.post(`/api/v1/pages/${pg.id}/restore`).set(CSRF_HEADERS).expect(200);
+    expect(
+      (await agent.get(`/api/v1/tags/${trimmedTag.id}/pages`).expect(200)).body.pages.map(
+        (p: { id: string }) => p.id,
+      ),
+    ).toEqual([pg.id]);
+    expect(
+      (await agent.get(`/api/v1/collections/${col.id}`).expect(200)).body.pages.map(
+        (p: { id: string }) => p.id,
+      ),
+    ).toEqual([pg.id]);
+
+    // Permanent delete -> cascades PageTag & CollectionPage rows cleanly
+    await agent.delete(`/api/v1/pages/${pg.id}`).set(CSRF_HEADERS).expect(204);
+    await agent.delete(`/api/v1/pages/${pg.id}/permanent`).set(CSRF_HEADERS).expect(204);
+    expect(await prisma.pageTag.count({ where: { pageId: pg.id } })).toBe(0);
+    expect(await prisma.collectionPage.count({ where: { pageId: pg.id } })).toBe(0);
+
+    // Deleting already deleted tag/collection returns 404
+    await agent.delete(`/api/v1/tags/${trimmedTag.id}`).set(CSRF_HEADERS).expect(204);
+    await agent.delete(`/api/v1/tags/${trimmedTag.id}`).set(CSRF_HEADERS).expect(404);
+    await agent.delete(`/api/v1/collections/${col.id}`).set(CSRF_HEADERS).expect(204);
+    await agent.delete(`/api/v1/collections/${col.id}`).set(CSRF_HEADERS).expect(404);
+  });
 });
