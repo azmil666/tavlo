@@ -19,6 +19,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { RichTextEditor } from '../editor/RichTextEditor';
 import { SidebarPageTree } from '../pages/SidebarPageTree';
 import {
   createPage,
@@ -471,20 +472,15 @@ export function WorkspaceShellPage() {
                   <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                     {activePage.title}
                   </h1>
-                  <p className="mt-2 text-xs text-ink-secondary">
-                    Version {activePage.version} · Rich-text editor arrives in Phase 05
-                  </p>
+                  <p className="mt-2 text-xs text-ink-secondary">Version {activePage.version}</p>
                 </div>
 
-                <section
-                  aria-label="Editor surface placeholder"
-                  className="rounded-lg border border-hairline bg-cream/40 p-6"
-                >
-                  <p className="max-w-[65ch] text-sm leading-relaxed text-ink-secondary">
-                    {activePage.contentText ||
-                      'This page is ready for structured rich-text editing in Phase 05.'}
-                  </p>
-                </section>
+                <RichTextEditor
+                  pageId={activePage.id}
+                  contentJson={activePage.contentJson}
+                  contentRevisionKey={activePage.version}
+                  onChange={() => {}}
+                />
               </>
             ) : (
               <>

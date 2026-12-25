@@ -31,7 +31,12 @@ export function createPage(input: {
 
 export function updatePage(
   pageId: string,
-  input: { title?: string; isArchived?: boolean; expectedVersion: number },
+  input: {
+    title?: string;
+    contentJson?: Record<string, unknown>;
+    isArchived?: boolean;
+    expectedVersion: number;
+  },
 ): Promise<{ page: PageSummaryDto }> {
   return apiRequest<{ page: PageSummaryDto }>(`/api/v1/pages/${pageId}`, {
     method: 'PATCH',
