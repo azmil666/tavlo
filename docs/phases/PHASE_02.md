@@ -33,5 +33,13 @@ Author the Prisma schema for all MVP entities, configure PostgreSQL full-text se
 ## 8. Non-Goals
 - No API endpoints or UI changes.
 
-## 9. Exit Gate
-Clean migration from scratch, seed script runs idempotently, and DB integration tests pass.
+## 9. Exit Gate & Implementation Status
+- **Completed and verified (against local Homebrew PostgreSQL 14.20)**:
+  - `apps/api/prisma/schema.prisma` with all 10 MVP entities (`User`, `Session`, `Workspace`, `Page`, `PageLink`, `Tag`, `PageTag`, `Collection`, `CollectionPage`, `PageRevision`) and zero deferred tables.
+  - `apps/api/prisma/migrations/0001_init_mvp_schema/migration.sql` with `pages.search_vector` generated `tsvector` column (Weight A `title`, Weight B `content_text`), `GIN (search_vector)` index, and case-insensitive unique indexes on `tags` and `collections`.
+  - `PrismaService` & `PrismaModule` integrated in `apps/api` with `OnModuleInit` / `OnModuleDestroy` and `enableShutdownHooks()` (unit tests passing).
+  - Idempotent `apps/api/prisma/seed.ts` verified across consecutive runs.
+  - Isolated DB integration suite (`apps/api/test/database.integration.spec.ts`, 5/5 passing) verifying FTS generation/updates, cascades/`SetNull`, unique constraints, case-insensitive tag/collection uniqueness, and seed idempotency.
+- **Implemented but not verified on PostgreSQL 16**:
+  - Docker daemon was unavailable on the host, so verification ran against local Homebrew PostgreSQL 14.20 (`tavlo_dev` and `tavlo_test`). Clean migration on PostgreSQL 16 (`docker-compose.yml`) remains to be confirmed when Docker is started.
+- **Blocked / Not started**: None within Phase 02 scope.

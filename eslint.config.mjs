@@ -36,7 +36,9 @@ export default tseslint.config(
   {
     files: [
       'apps/api/src/**/*.ts',
+      'apps/api/test/**/*.ts',
       'apps/api/jest.config.js',
+      'apps/api/jest.integration.config.js',
       'packages/shared/src/**/*.ts',
       'e2e/**/*.ts',
     ],
