@@ -35,3 +35,13 @@ Conduct a comprehensive security, accessibility, and responsive audit across all
 
 ## 9. Exit Gate
 All security checks, accessibility checks, and full CI test suites pass cleanly.
+
+## 10. Implementation Status
+- **Milestone 0 (Baseline Audit & Gap Analysis)**: Completed (read-only audit).
+- **Milestone 1 (Security Hardening & Verification)**: Completed and verified:
+  - Implemented shared bounded sliding-window rate limiter (`SlidingWindowRateLimiter`, `10,000` max entries, timer-free expired-entry pruning, genuine LRU eviction) backing both `AuthRateLimitGuard` (`AUTH_RATE_LIMIT_MAX`, default `10`/60s) and global `ApiRateLimitGuard` (`API_RATE_LIMIT_MAX`, default `120`/60s, excluding `GET /api/v1/health` and `@StrictAuthRateLimit()` routes).
+  - Expanded `security.integration.spec.ts` for Helmet CSP/Referrer-Policy headers, strict CORS allowlist non-reflection, CSRF `Referer` fallback and safe `GET` behavior, `/auth/register` + `/auth/login` `429` rate limiting, and general `API_RATE_LIMIT_MAX` enforcement with `/health` exclusion.
+  - Expanded `pages.integration.spec.ts` for cross-user IDOR isolation across `POST /pages` (foreign `parentPageId` & spoofed `workspaceId`), `PATCH`, `POST .../move`, `DELETE`, and `POST .../restore`.
+- **Milestone 2 (Accessibility & Responsive Hardening)**: Pending.
+- **Milestone 3 (E2E Stabilization)**: Pending.
+- **Milestone 4 (CI Workflow & Final Acceptance)**: Pending.

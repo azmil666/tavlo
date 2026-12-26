@@ -20,7 +20,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'DATABASE_URL=postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test FRONTEND_ORIGIN=http://127.0.0.1:5173 PORT=3001 AUTH_RATE_LIMIT_MAX=100 pnpm --filter @tavlo/api start',
+        'DATABASE_URL=postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test FRONTEND_ORIGIN=http://127.0.0.1:5173 PORT=3001 AUTH_RATE_LIMIT_MAX=100 API_RATE_LIMIT_MAX=2000 pnpm --filter @tavlo/api start',
       url: 'http://127.0.0.1:3001/api/v1/health',
       reuseExistingServer: !process.env.CI,
       cwd: '..',

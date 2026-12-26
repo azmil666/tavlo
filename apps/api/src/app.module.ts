@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ApiRateLimitGuard } from './common/guards/api-rate-limit.guard';
 import { CsrfOriginGuard } from './common/guards/csrf-origin.guard';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
@@ -23,6 +24,10 @@ import { PrismaModule } from './prisma/prisma.module';
     {
       provide: APP_GUARD,
       useClass: CsrfOriginGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ApiRateLimitGuard,
     },
   ],
 })

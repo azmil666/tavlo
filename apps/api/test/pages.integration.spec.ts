@@ -684,4 +684,74 @@ describe('Pages & Tree Management (Integration)', () => {
     expect(denseGraph.body.nodes.some((n: { id: string }) => n.id === center.id)).toBe(true);
     expect(denseGraph.body.nodes.some((n: { id: string }) => n.id === out1.id)).toBe(true);
   });
+
+  it('enforces cross-user IDOR isolation across create, update, move, soft-delete, and restore without leaking or mutating foreign data', async () => {
+    const { agent: agentA, workspace: wsA } = await registerAgent('idor-a@tavlo.local');
+    const { agent: agentB, workspace: wsB } = await registerAgent('idor-b@tavlo.local');
+
+    const ownPageA = (
+      await agentA.post('/api/v1/pages').set(CSRF_HEADERS).send({ title: 'A Own Page' }).expect(201)
+    ).body.page;
+
+    const foreignPageB = (
+      await agentB
+        .post('/api/v1/pages')
+        .set(CSRF_HEADERS)
+        .send({ title: 'B Secret Page' })
+        .expect(201)
+    ).body.page;
+
+    // 1. POST /pages with foreign parentPageId -> 400 without revealing foreign workspace details
+    const createUnderForeign = await agentA
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'Child Under Foreign', parentPageId: foreignPageB.id })
+      .expect(400);
+    expect(JSON.stringify(createUnderForeign.body)).not.toContain('B Secret Page');
+    expect(JSON.stringify(createUnderForeign.body)).not.toContain(wsB.id);
+
+    // Client-supplied workspaceId in POST /pages is rejected by ValidationPipe (400)
+    await agentA
+      .post('/api/v1/pages')
+      .set(CSRF_HEADERS)
+      .send({ title: 'Spoofed WS', workspaceId: wsB.id })
+      .expect(400);
+
+    // 2. PATCH /pages/:id targeting foreign page -> 404
+    const patchForeign = await agentA
+      .patch(`/api/v1/pages/${foreignPageB.id}`)
+      .set(CSRF_HEADERS)
+      .send({ title: 'Overwritten By A', expectedVersion: foreignPageB.version })
+      .expect(404);
+    expect(JSON.stringify(patchForeign.body)).not.toContain('B Secret Page');
+
+    // 3. POST /pages/:id/move targeting foreign page -> 404, and moving own page under foreign parent -> 400
+    await agentA
+      .post(`/api/v1/pages/${foreignPageB.id}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: null, sortOrder: 0 })
+      .expect(404);
+
+    await agentA
+      .post(`/api/v1/pages/${ownPageA.id}/move`)
+      .set(CSRF_HEADERS)
+      .send({ parentPageId: foreignPageB.id, sortOrder: 0 })
+      .expect(400);
+
+    // 4. DELETE /pages/:id targeting foreign page -> 404
+    await agentA.delete(`/api/v1/pages/${foreignPageB.id}`).set(CSRF_HEADERS).expect(404);
+
+    // 5. POST /pages/:id/restore targeting foreign page (both active and trashed by B) -> 404
+    await agentA.post(`/api/v1/pages/${foreignPageB.id}/restore`).set(CSRF_HEADERS).expect(404);
+    await agentB.delete(`/api/v1/pages/${foreignPageB.id}`).set(CSRF_HEADERS).expect(204);
+    await agentA.post(`/api/v1/pages/${foreignPageB.id}/restore`).set(CSRF_HEADERS).expect(404);
+
+    // Verify User B's page & workspace remain intact (only soft-deleted by B itself, never mutated by A)
+    const dbPageB = await prisma.page.findUniqueOrThrow({ where: { id: foreignPageB.id } });
+    expect(dbPageB.workspaceId).toBe(wsB.id);
+    expect(dbPageB.title).toBe('B Secret Page');
+    expect(dbPageB.version).toBe(foreignPageB.version);
+    expect(dbPageB.parentPageId).toBeNull();
+    expect(wsA.id).not.toBe(wsB.id);
+  });
 });

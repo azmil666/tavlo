@@ -26,4 +26,7 @@
 ## 4. Input Validation, XSS & Rate Limiting
 - **Validation**: Global NestJS validation pipe (`whitelist: true`, `forbidNonWhitelisted: true`) + TipTap JSON structural & size (`<= 512 KB`) checks.
 - **XSS**: Render TipTap JSON via React/ProseMirror node views (no `dangerouslySetInnerHTML`); allow only `http:` / `https:` on external link marks.
-- **Rate Limiting**: Stricter limits on `/api/v1/auth/login` and `/api/v1/auth/register` (e.g., 10 requests/minute/IP) and general API rate limit to prevent abuse.
+- **Rate Limiting**:
+  - Stricter limits on `POST /api/v1/auth/login` and `POST /api/v1/auth/register` (`AUTH_RATE_LIMIT_MAX`, default `10` requests / `60` seconds per IP + route).
+  - Global API rate limit (`API_RATE_LIMIT_MAX`, default `120` requests / `60` seconds per IP) enforced across API endpoints, excluding `GET /api/v1/health` and avoiding double-counting endpoints already governed by the stricter authentication limiter.
+  - Both limiters use a bounded in-memory sliding-window store (`10,000` max entries, timer-free expired-entry pruning, and LRU eviction) and return standardized `429 RATE_LIMITED` responses.
