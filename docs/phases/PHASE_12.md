@@ -51,10 +51,6 @@ All security checks, accessibility checks, and full CI test suites pass cleanly.
   - Removed all 6 arbitrary `waitForTimeout(1200)` calls (`phase05.editor.spec.ts`: 1, `phase06.linking.spec.ts`: 3, `phase07.graph.spec.ts`: 2) and synchronized autosave via deterministic `page.getByRole('banner').getByRole('status')` (`Saved`) assertions.
   - Added integrated Journey 6 E2E spec (`e2e/tests/phase12.journey6.spec.ts`) covering tag creation & assignment, collection creation & assignment, browsing both `/app/tags/:id` and `/app/collections/:id`, opening Command Palette via `ControlOrMeta+k`, searching, and navigating to the target page.
   - Verified all 7 core journeys and ran the full Playwright E2E suite (32 tests) 3 consecutive times with 0 failures.
-- **Milestone 4 (CI Workflow & Final Acceptance)**: Pending.
-- **Milestone 3 (E2E Stabilization & Core User Journeys)**: Completed and verified:
-  - Removed all 6 arbitrary `waitForTimeout(1200)` calls (`phase05.editor.spec.ts`: 1, `phase06.linking.spec.ts`: 3, `phase07.graph.spec.ts`: 2) and synchronized autosave via deterministic `page.getByRole('banner').getByRole('status')` (`Saved`) assertions.
-  - Added integrated Journey 6 E2E spec (`e2e/tests/phase12.journey6.spec.ts`) covering tag creation & assignment, collection creation & assignment, browsing both `/app/tags/:id` and `/app/collections/:id`, opening Command Palette via `ControlOrMeta+k`, searching, and navigating to the target page.
-  - Verified all 7 core journeys and ran the full Playwright E2E suite (32 tests) 3 consecutive times with 0 failures.
-- **Milestone 4 (CI Workflow & Final Acceptance)**: Pending.
-- **Milestone 4 (CI Workflow & Final Acceptance)**: Pending.
+- **Milestone 4 (CI Workflow & Final Acceptance)**: Implemented and locally verified (remote GitHub Actions run pending push):
+  - Created `.github/workflows/ci.yml` (`push` & `pull_request` to `main`, `permissions: contents: read`, PostgreSQL 16 service with `pg_isready` health check, `prisma:generate`, `prisma:migrate:deploy`, `typecheck`, `lint`, `format:check`, `build`, `pnpm test`, `test:integration`, Playwright Chromium install, `pnpm test:e2e`, and failure artifact upload).
+  - Local verification passed across all unit, PostgreSQL 16 integration, Playwright E2E + Axe, build, typecheck, lint, and format checks; remote GitHub Actions execution remains pending until pushed.

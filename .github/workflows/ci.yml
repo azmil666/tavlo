@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build, Test, A11y & E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: tavlo
+          POSTGRES_PASSWORD: tavlo_dev_password
+          POSTGRES_DB: tavlo_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U tavlo -d tavlo_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test
+      TEST_DATABASE_URL: postgresql://tavlo:tavlo_dev_password@127.0.0.1:5433/tavlo_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @tavlo/api prisma:generate
+
+      - name: Apply database migrations
+        run: pnpm --filter @tavlo/api prisma:migrate:deploy
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Build
+        run: pnpm build
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Run PostgreSQL integration tests
+        run: pnpm --filter @tavlo/api test:integration
+
+      - name: Install Playwright Chromium
+        run: pnpm --filter @tavlo/e2e exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E and Axe suite
+        run: pnpm test:e2e
+
+      - name: Upload Playwright failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: e2e/test-results/
+          retention-days: 7
