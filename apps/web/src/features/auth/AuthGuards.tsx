@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { CommandPaletteProvider } from '../discovery/CommandPalette';
 import { useAuth } from './AuthContext';
 
 function AuthLoadingScreen() {
@@ -31,7 +32,11 @@ export function ProtectedRoute() {
     return <Navigate to={`/login?next=${encodeURIComponent(nextPath)}`} replace />;
   }
 
-  return <Outlet />;
+  return (
+    <CommandPaletteProvider>
+      <Outlet />
+    </CommandPaletteProvider>
+  );
 }
 
 export function PublicOnlyRoute() {
@@ -45,5 +50,9 @@ export function PublicOnlyRoute() {
     return <Navigate to="/app" replace />;
   }
 
-  return <Outlet />;
+  return (
+    <CommandPaletteProvider>
+      <Outlet />
+    </CommandPaletteProvider>
+  );
 }

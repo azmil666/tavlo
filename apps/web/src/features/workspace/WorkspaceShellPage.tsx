@@ -27,6 +27,7 @@ import { Skeleton } from '../../components/ui/Skeleton';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
+import { useOptionalCommandPalette } from '../discovery/CommandPalette';
 import type { LinkablePageItem, ResolvedLinkStatus } from '../editor/internalLinkUtils';
 import { RichTextEditor } from '../editor/RichTextEditor';
 import { usePageAutosave, type SaveStatus } from '../editor/usePageAutosave';
@@ -81,6 +82,7 @@ function updateNodeTitleInTree(
 
 export function WorkspaceShellPage() {
   const auth = useOptionalAuth();
+  const commandPalette = useOptionalCommandPalette();
   const navigate = useNavigate();
   const { pageId } = useParams<{ pageId?: string }>();
 
@@ -506,6 +508,10 @@ export function WorkspaceShellPage() {
 
         <button
           type="button"
+          onClick={() => {
+            setLeftDrawerMobile(false);
+            commandPalette?.openPalette();
+          }}
           className="flex min-h-10 w-full items-center justify-between rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
         >
           <span className="flex items-center gap-2">
