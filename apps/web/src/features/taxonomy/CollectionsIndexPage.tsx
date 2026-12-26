@@ -77,9 +77,7 @@ export function CollectionsIndexPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
               Workspace Organization
             </p>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-              Collections
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Collections</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +132,7 @@ export function CollectionsIndexPage() {
                   className="flex items-start justify-between gap-4 focus-visible:outline-2 focus-visible:outline-indigo"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
-                    <p className="break-words font-serif text-lg font-semibold text-ink">
+                    <p className="break-words text-lg font-semibold tracking-tight text-ink">
                       {col.name}
                     </p>
                     {col.description ? (

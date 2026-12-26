@@ -11,11 +11,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo text-canvas hover:bg-indigo-hover border border-transparent',
+  primary: 'bg-indigo text-white hover:bg-indigo-hover border border-transparent shadow-xs',
   secondary: 'bg-elevated text-ink border border-border-strong hover:bg-surface',
   ghost:
     'bg-transparent text-ink-secondary hover:bg-surface hover:text-ink border border-transparent',
-  danger: 'bg-vermilion text-canvas hover:bg-vermilion-text border border-transparent',
+  danger: 'bg-vermilion text-white hover:bg-vermilion-text border border-transparent shadow-xs',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -41,7 +41,7 @@ export function Button({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center rounded-md font-medium transition-[background-color,transform,border-color] duration-150 ease-[var(--ease-editorial)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-xl font-medium transition-[background-color,transform,border-color,box-shadow] duration-150 ease-[var(--ease-out)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
       {loading ? (

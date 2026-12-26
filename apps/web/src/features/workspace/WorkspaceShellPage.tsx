@@ -24,6 +24,7 @@ import {
   XIcon,
 } from '../../components/ui/Icons';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { TavloBrandMark } from '../../components/ui/TavloBrandMark';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
@@ -585,15 +586,10 @@ export function WorkspaceShellPage() {
     <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-6">
         <div className="flex items-center justify-between border-b border-hairline pb-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span
-              className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-vermilion text-[10px] font-semibold text-vermilion-text"
-              aria-hidden="true"
-            >
-              T
-            </span>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <TavloBrandMark className="h-6 w-6 shrink-0" />
             <div className="min-w-0">
-              <p className="font-serif text-sm font-semibold text-ink">Tavlo</p>
+              <p className="font-serif text-base font-semibold text-ink">Tavlo</p>
               <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
             </div>
           </div>
@@ -614,7 +610,7 @@ export function WorkspaceShellPage() {
             setLeftDrawerMobile(false);
             commandPalette?.openPalette();
           }}
-          className="flex min-h-10 w-full items-center justify-between rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
+          className="flex min-h-10 w-full items-center justify-between rounded-xl border border-hairline bg-elevated px-3 text-xs text-ink-secondary shadow-2xs transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
         >
           <span className="flex items-center gap-2">
             <SearchIcon className="h-3.5 w-3.5" />
@@ -1085,7 +1081,7 @@ export function WorkspaceShellPage() {
                     }}
                     onBlur={() => flushNow()}
                     placeholder="Untitled"
-                    className="w-full bg-transparent font-serif text-3xl font-semibold tracking-tight text-ink placeholder:text-ink-muted focus:outline-none sm:text-4xl"
+                    className="w-full bg-transparent text-3xl font-bold tracking-[-0.025em] text-ink placeholder:text-ink-muted focus:outline-none sm:text-4xl"
                   />
                   <p className="mt-2 text-xs text-ink-secondary">Version {activePage.version}</p>
                   <PageMetadataStrip
@@ -1126,7 +1122,7 @@ export function WorkspaceShellPage() {
             ) : (
               <>
                 <div className="border-b border-hairline pb-5">
-                  <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+                  <h1 className="text-3xl font-bold tracking-[-0.025em] text-ink sm:text-4xl">
                     Getting Started
                   </h1>
                   <p className="mt-2 text-xs text-ink-secondary">

@@ -409,7 +409,7 @@ export function RevisionHistorySection({
           ) : detail ? (
             <>
               <div className="space-y-1">
-                <p className="break-words font-serif text-base font-semibold text-ink">
+                <p className="break-words text-base font-semibold tracking-tight text-ink">
                   {detail.title || 'Untitled'}
                 </p>
                 <p className="text-[11px] text-ink-muted">

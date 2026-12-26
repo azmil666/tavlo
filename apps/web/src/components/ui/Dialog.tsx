@@ -83,7 +83,7 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4 backdrop-blur-[2px]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -97,11 +97,11 @@ export function Dialog({ open, onClose, title, description, children }: DialogPr
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="w-full max-w-md rounded-lg border border-hairline bg-elevated p-6 text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+        className="w-full max-w-md rounded-2xl border border-hairline bg-elevated p-6 text-ink shadow-xl focus-visible:outline-2 focus-visible:outline-indigo"
       >
         <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
           <div>
-            <h2 id={titleId} className="font-serif text-xl font-semibold text-ink">
+            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-ink">
               {title}
             </h2>
             {description ? (

@@ -98,7 +98,7 @@ export function TagDetailPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
               Tag
             </p>
-            <h1 className="break-words font-serif text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+            <h1 className="break-words text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {detail ? `#${detail.tag.name}` : notFound ? 'Tag not found' : 'Tag'}
             </h1>
           </div>

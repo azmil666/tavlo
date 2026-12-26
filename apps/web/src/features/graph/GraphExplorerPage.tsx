@@ -171,9 +171,7 @@ export function GraphExplorerPage() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
               Local Knowledge Graph
             </p>
-            <h1 className="truncate font-serif text-2xl font-semibold tracking-tight text-ink">
-              {centerTitle}
-            </h1>
+            <h1 className="truncate text-2xl font-bold tracking-tight text-ink">{centerTitle}</h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

@@ -1,61 +1,88 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-canvas: #faf7f2;
-  --color-cream: #f7f4ec;
-  --color-surface: #f3efe6;
+  /* Daylight Canvas & Layered Surfaces */
+  --color-canvas: #f7f8f5;
+  --color-cream: #eff4f0;
+  --color-surface: #eaf1f7;
   --color-elevated: #ffffff;
-  --color-indigo-band: #253b48;
-  --color-hairline: #e4ddd0;
-  --color-border-strong: #c8bfa8;
-  --color-ink: #1c1b19;
-  --color-ink-secondary: #57534e;
-  --color-ink-muted: #6e685f;
-  --color-indigo: #223a5e;
-  --color-indigo-hover: #192b47;
-  --color-vermilion: #b84a39;
-  --color-vermilion-text: #9e3a2c;
-  --color-vermilion-soft: #d15a3e;
-  --color-gold: #b08d57;
-  --color-gold-soft: #c4a468;
-  --color-tint-indigo: #ebf0f5;
-  --color-tint-vermilion: #f9ecea;
-  --color-tint-gold: #f7f1e5;
+  --color-indigo-band: #163828;
 
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  /* Crisp Borders */
+  --color-hairline: #dce4dd;
+  --color-border-strong: #b6c6ba;
+
+  /* Deep Forest-Charcoal Ink Hierarchy */
+  --color-ink: #131c16;
+  --color-ink-secondary: #46574b;
+  --color-ink-muted: #5d6e62;
+
+  /* Primary Sky-Cobalt Brand Accent */
+  --color-indigo: #1677d2;
+  --color-indigo-hover: #1161ae;
+  --color-sky: #3496ee;
+  --color-sky-light: #72bcf8;
+
+  /* Meadow Emerald & Sunlit Accents */
+  --color-meadow: #1e8247;
+  --color-meadow-deep: #155d33;
+  --color-tint-meadow: #e6f5ec;
+
+  /* Semantic Status & Warm Highlight */
+  --color-vermilion: #d94235;
+  --color-vermilion-text: #b42e22;
+  --color-vermilion-soft: #ef6254;
+  --color-gold: #c97a16;
+  --color-gold-soft: #f2b44b;
+
+  /* Soft Tints */
+  --color-tint-indigo: #e5f1fc;
+  --color-tint-vermilion: #fdeceb;
+  --color-tint-gold: #fef5e4;
+
+  /* Typography */
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+    'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Motion Curves */
+  --ease-editorial: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 :root {
-  --bg-canvas: #faf7f2;
-  --bg-cream: #f7f4ec;
-  --bg-surface: #f3efe6;
+  --bg-canvas: #f7f8f5;
+  --bg-cream: #eff4f0;
+  --bg-surface: #eaf1f7;
   --bg-elevated: #ffffff;
-  --bg-indigo-band: #253b48;
-  --border-hairline: #e4ddd0;
-  --border-strong: #c8bfa8;
-  --text-primary: #1c1b19;
-  --text-secondary: #57534e;
-  --text-muted: #6e685f;
-  --accent-indigo: #223a5e;
-  --accent-indigo-hover: #192b47;
-  --accent-vermilion: #b84a39;
-  --accent-vermilion-text: #9e3a2c;
-  --accent-gold: #b08d57;
-  --accent-gold-soft: #c4a468;
-  --tint-indigo: #ebf0f5;
-  --tint-vermilion: #f9ecea;
-  --tint-gold: #f7f1e5;
+  --bg-indigo-band: #163828;
+  --border-hairline: #dce4dd;
+  --border-strong: #b6c6ba;
+  --text-primary: #131c16;
+  --text-secondary: #46574b;
+  --text-muted: #5d6e62;
+  --accent-indigo: #1677d2;
+  --accent-indigo-hover: #1161ae;
+  --accent-meadow: #1e8247;
+  --accent-vermilion: #d94235;
+  --accent-vermilion-text: #b42e22;
+  --accent-gold: #c97a16;
+  --accent-gold-soft: #f2b44b;
+  --tint-indigo: #e5f1fc;
+  --tint-meadow: #e6f5ec;
+  --tint-vermilion: #fdeceb;
+  --tint-gold: #fef5e4;
 }
 
 html {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
+  scroll-behavior: smooth;
 }
 
 /* Motion restraint: respect user OS preference and marketing Pause Motion toggle */
@@ -78,30 +105,14 @@ html {
   transition-duration: 0.01ms !important;
 }
 
-/* Subtle Japanese-inspired geometric wave motif for marketing accent panel only */
-.tavlo-seigaiha-accent {
-  background-image: radial-gradient(
-    circle at 50% 100%,
-    transparent 24%,
-    rgba(196, 164, 104, 0.14) 25%,
-    rgba(196, 164, 104, 0.14) 27%,
-    transparent 28%,
-    transparent 44%,
-    rgba(196, 164, 104, 0.12) 45%,
-    rgba(196, 164, 104, 0.12) 47%,
-    transparent 48%
-  );
-  background-size: 64px 32px;
-}
-
-/* Editorial ambient drift when motion is active */
+/* Subtle ambient float for hero illustration elements */
 @keyframes tavlo-drift {
   0%,
   100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-6px);
   }
 }
 
@@ -109,13 +120,17 @@ html {
   animation: tavlo-drift 6s ease-in-out infinite;
 }
 
-/* Calm Editorial TipTap / ProseMirror Typography */
+.tavlo-motion-float-delayed {
+  animation: tavlo-drift 7.5s ease-in-out 1.2s infinite;
+}
+
+/* Modern TipTap / ProseMirror Typography */
 .tavlo-editor .ProseMirror {
   outline: none;
   min-height: 360px;
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.65;
+  line-height: 1.7;
   color: var(--text-primary);
 }
 
@@ -126,8 +141,9 @@ html {
 .tavlo-editor .ProseMirror h1,
 .tavlo-editor .ProseMirror h2,
 .tavlo-editor .ProseMirror h3 {
-  font-family: var(--font-serif);
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
   line-height: 1.25;
 }
@@ -138,12 +154,12 @@ html {
 }
 
 .tavlo-editor .ProseMirror h2 {
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   margin-top: 1.5rem;
 }
 
 .tavlo-editor .ProseMirror h3 {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   margin-top: 1.25rem;
 }
 
@@ -174,7 +190,7 @@ html {
 }
 
 .tavlo-editor .ProseMirror blockquote {
-  border-left: 2px solid var(--border-strong);
+  border-left: 3px solid var(--accent-indigo);
   padding-left: 1rem;
   color: var(--text-secondary);
 }
@@ -182,7 +198,7 @@ html {
 .tavlo-editor .ProseMirror pre {
   border: 1px solid var(--border-hairline);
   background-color: var(--bg-surface);
-  border-radius: 0.375rem;
+  border-radius: 0.75rem;
   padding: 0.875rem 1rem;
   font-family: var(--font-mono);
   font-size: 0.875rem;
@@ -193,8 +209,8 @@ html {
   font-family: var(--font-mono);
   font-size: 0.875em;
   background-color: var(--bg-surface);
-  padding: 0.125rem 0.3rem;
-  border-radius: 0.25rem;
+  padding: 0.125rem 0.35rem;
+  border-radius: 0.375rem;
 }
 
 .tavlo-editor .ProseMirror pre code {

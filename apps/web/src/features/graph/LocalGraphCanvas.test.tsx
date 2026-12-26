@@ -123,11 +123,11 @@ describe('graphUtils', () => {
     >;
     const edgeStyle = styles.find((s) => s.selector === 'edge')?.style as Record<string, unknown>;
 
-    expect(centerStyle['background-color']).toBe('#223A5E');
-    expect(hop1Style['background-color']).toBe('#FAF7F2');
-    expect(hop1Style['border-color']).toBe('#1C1B19');
-    expect(hop2Style['background-color']).toBe('#F3EFE6');
-    expect(edgeStyle['line-color']).toBe('#C8BFA8');
+    expect(centerStyle['background-color']).toBe('#1677D2');
+    expect(hop1Style['background-color']).toBe('#FFFFFF');
+    expect(hop1Style['border-color']).toBe('#1E8247');
+    expect(hop2Style['background-color']).toBe('#EAF1F7');
+    expect(edgeStyle['line-color']).toBe('#B6C6BA');
   });
 });
 

@@ -12,17 +12,17 @@ export interface ToastProps {
 }
 
 const variantStyles: Record<ToastVariant, string> = {
-  info: 'border-hairline bg-elevated text-ink',
-  success: 'border-indigo/30 bg-tint-indigo text-ink',
-  warning: 'border-gold/40 bg-tint-gold text-ink',
-  error: 'border-vermilion/40 bg-tint-vermilion text-vermilion-text',
+  info: 'border-hairline bg-elevated text-ink shadow-md',
+  success: 'border-meadow/30 bg-tint-meadow text-meadow-deep shadow-md',
+  warning: 'border-gold/40 bg-tint-gold text-ink shadow-md',
+  error: 'border-vermilion/40 bg-tint-vermilion text-vermilion-text shadow-md',
 };
 
 export function Toast({ variant = 'info', title, description, onDismiss, action }: ToastProps) {
   return (
     <div
       role={variant === 'error' ? 'alert' : 'status'}
-      className={`flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm ${variantStyles[variant]}`}
+      className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${variantStyles[variant]}`}
     >
       <div className="min-w-0 flex-1">
         <p className="font-medium">{title}</p>

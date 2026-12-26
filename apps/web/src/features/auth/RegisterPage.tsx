@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { TavloBrandMark } from '../../components/ui/TavloBrandMark';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useAuth } from './AuthContext';
@@ -57,22 +58,22 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-12 text-ink">
-      <main className="mx-auto w-full max-w-md rounded-lg border border-hairline bg-elevated p-6 sm:p-8">
+    <div
+      className="flex min-h-screen flex-col justify-center px-4 py-12 text-ink"
+      style={{
+        background: 'linear-gradient(180deg, #E5F1FC 0%, #F7F8F5 42%, #EFF4F0 100%)',
+      }}
+    >
+      <main className="mx-auto w-full max-w-md rounded-2xl border border-hairline bg-elevated p-6 shadow-lg sm:p-8">
         <div className="border-b border-hairline pb-4">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 font-serif text-lg font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
+            className="inline-flex items-center gap-2.5 font-serif text-xl font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
           >
-            <span
-              className="inline-flex h-5 w-5 items-center justify-center border border-vermilion text-[10px] font-sans font-semibold text-vermilion-text"
-              aria-hidden="true"
-            >
-              T
-            </span>
+            <TavloBrandMark className="h-6 w-6 shrink-0" />
             <span>Tavlo</span>
           </Link>
-          <h1 className="mt-4 font-serif text-2xl font-semibold text-ink">Create your workspace</h1>
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">Create your workspace</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Start a private, connected knowledge space in seconds.
           </p>

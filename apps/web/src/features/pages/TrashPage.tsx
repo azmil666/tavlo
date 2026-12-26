@@ -96,13 +96,13 @@ export function TrashPage() {
           >
             ← Back to workspace
           </Link>
-          <span className="font-serif text-base font-semibold text-ink">Trash</span>
+          <span className="text-base font-semibold tracking-tight text-ink">Trash</span>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-12">
         <div className="border-b border-hairline pb-4">
-          <h1 className="font-serif text-3xl font-semibold text-ink">Trash</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Trash</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Restore soft-deleted pages back to your workspace or delete them permanently.
           </p>

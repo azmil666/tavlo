@@ -145,13 +145,13 @@ export function SettingsPage() {
               ← Back to workspace
             </Link>
           </div>
-          <span className="font-serif text-base font-semibold text-ink">Tavlo Settings</span>
+          <span className="text-base font-semibold tracking-tight text-ink">Tavlo Settings</span>
         </div>
       </header>
 
       <main className="mx-auto max-w-3xl space-y-8 px-4 py-8 sm:px-8 sm:py-12">
         <div className="border-b border-hairline pb-4">
-          <h1 className="font-serif text-3xl font-semibold text-ink">Account & Workspace</h1>
+          <h1 className="text-3xl font-bold tracking-tight text-ink">Account & Workspace</h1>
           <p className="mt-1 text-sm text-ink-secondary">
             Manage your personal profile, workspace identity, and password.
           </p>
@@ -162,7 +162,7 @@ export function SettingsPage() {
           aria-labelledby="profile-heading"
           className="rounded-lg border border-hairline bg-elevated p-6"
         >
-          <h2 id="profile-heading" className="font-serif text-xl font-semibold text-ink">
+          <h2 id="profile-heading" className="text-xl font-bold tracking-tight text-ink">
             Profile
           </h2>
           <form className="mt-4 space-y-4" onSubmit={handleProfileSave}>
@@ -188,7 +188,7 @@ export function SettingsPage() {
           aria-labelledby="workspace-heading"
           className="rounded-lg border border-hairline bg-elevated p-6"
         >
-          <h2 id="workspace-heading" className="font-serif text-xl font-semibold text-ink">
+          <h2 id="workspace-heading" className="text-xl font-bold tracking-tight text-ink">
             Workspace
           </h2>
           <form className="mt-4 space-y-4" onSubmit={handleWorkspaceSave}>
@@ -213,7 +213,7 @@ export function SettingsPage() {
           aria-labelledby="password-heading"
           className="rounded-lg border border-hairline bg-elevated p-6"
         >
-          <h2 id="password-heading" className="font-serif text-xl font-semibold text-ink">
+          <h2 id="password-heading" className="text-xl font-bold tracking-tight text-ink">
             Change Password
           </h2>
           <form className="mt-4 space-y-4" onSubmit={handlePasswordSave} noValidate>
@@ -260,7 +260,7 @@ export function SettingsPage() {
           className="flex flex-col items-start justify-between gap-4 rounded-lg border border-hairline bg-surface p-6 sm:flex-row sm:items-center"
         >
           <div>
-            <h2 id="session-heading" className="font-serif text-lg font-semibold text-ink">
+            <h2 id="session-heading" className="text-lg font-bold tracking-tight text-ink">
               Session
             </h2>
             <p className="mt-1 text-xs text-ink-secondary">

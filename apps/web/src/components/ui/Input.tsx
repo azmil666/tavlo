@@ -22,8 +22,8 @@ export function Input({ label, hint, error, id, className = '', ...props }: Inpu
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`min-h-10 w-full rounded-md border bg-elevated px-3 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60 ${
-          error ? 'border-vermilion' : 'border-border-strong'
+        className={`min-h-10 w-full rounded-xl border bg-elevated px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted transition-[border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo disabled:cursor-not-allowed disabled:bg-surface disabled:opacity-60 ${
+          error ? 'border-vermilion' : 'border-border-strong hover:border-ink-muted'
         } ${className}`}
         {...props}
       />
