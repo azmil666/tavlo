@@ -9,13 +9,28 @@ import type {
   BacklinksResponse,
   PageDetailResponse,
   PageGraphResponse,
+  PageRevisionDetailResponse,
+  PageRevisionReason,
+  PageRevisionsListResponse,
+  PageRevisionSummaryDto,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
 } from '@tavlo/shared';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { CreatePageDto, MovePageDto, UpdatePageDto } from './dto/pages.dto';
+import type {
+  CreatePageDto,
+  MovePageDto,
+  RestorePageRevisionDto,
+  UpdatePageDto,
+} from './dto/pages.dto';
 import { MAX_GRAPH_NODES, buildLocalGraph } from './page-graph.utils';
+import {
+  MAX_REVISIONS_PER_PAGE,
+  hasPageContentChanged,
+  selectRevisionIdsToPrune,
+  shouldCreateAutoRevision,
+} from './page-revisions.utils';
 import {
   MAX_PAGE_DEPTH,
   buildChildrenMap,
@@ -309,6 +324,10 @@ export class PagesService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "pages" WHERE "id" = ${pageId}::uuid AND "workspace_id" = ${workspaceId}::uuid AND "deleted_at" IS NULL FOR UPDATE`,
+      );
+
       const existing = await tx.page.findFirst({
         where: { id: pageId, workspaceId, deletedAt: null },
       });
@@ -352,6 +371,26 @@ export class PagesService {
               contextSnippet: link.contextSnippet,
             })),
           });
+        }
+      }
+
+      if (hasPageContentChanged(existing, { title: dto.title, contentJson: contentJsonUpdate })) {
+        const latestAuto = await tx.pageRevision.findFirst({
+          where: { pageId: existing.id, reason: 'auto' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { createdAt: true },
+        });
+
+        if (shouldCreateAutoRevision(latestAuto?.createdAt ?? null, new Date())) {
+          await tx.pageRevision.create({
+            data: {
+              pageId: existing.id,
+              title: existing.title,
+              contentJson: existing.contentJson as Prisma.InputJsonValue,
+              reason: 'auto',
+            },
+          });
+          await this.prunePageRevisions(tx, existing.id);
         }
       }
 
@@ -569,5 +608,214 @@ export class PagesService {
         },
       });
     });
+  }
+
+  private async prunePageRevisions(tx: Prisma.TransactionClient, pageId: string): Promise<void> {
+    const allRevisions = await tx.pageRevision.findMany({
+      where: { pageId },
+      select: { id: true, reason: true, createdAt: true },
+    });
+
+    const idsToDelete = selectRevisionIdsToPrune(allRevisions, MAX_REVISIONS_PER_PAGE);
+    if (idsToDelete.length > 0) {
+      await tx.pageRevision.deleteMany({
+        where: {
+          pageId,
+          id: { in: idsToDelete },
+        },
+      });
+    }
+  }
+
+  async listRevisions(workspaceId: string, pageId: string): Promise<PageRevisionsListResponse> {
+    const page = await this.prisma.page.findFirst({
+      where: { id: pageId, workspaceId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!page) {
+      throw new NotFoundException('Page not found');
+    }
+
+    const revisions = await this.prisma.pageRevision.findMany({
+      where: { pageId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      select: {
+        id: true,
+        title: true,
+        reason: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      revisions: revisions.map((rev) => ({
+        id: rev.id,
+        title: rev.title,
+        reason: rev.reason as PageRevisionReason,
+        createdAt: rev.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async getRevisionById(
+    workspaceId: string,
+    pageId: string,
+    revisionId: string,
+  ): Promise<PageRevisionDetailResponse> {
+    const page = await this.prisma.page.findFirst({
+      where: { id: pageId, workspaceId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!page) {
+      throw new NotFoundException('Page not found');
+    }
+
+    const revision = await this.prisma.pageRevision.findFirst({
+      where: { id: revisionId, pageId },
+    });
+    if (!revision) {
+      throw new NotFoundException('Revision not found');
+    }
+
+    return {
+      revision: {
+        id: revision.id,
+        title: revision.title,
+        contentJson: revision.contentJson as Record<string, unknown>,
+        reason: revision.reason as PageRevisionReason,
+        createdAt: revision.createdAt.toISOString(),
+      },
+    };
+  }
+
+  async createManualRevision(
+    workspaceId: string,
+    pageId: string,
+  ): Promise<{ revision: PageRevisionSummaryDto }> {
+    const created = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "pages" WHERE "id" = ${pageId}::uuid AND "workspace_id" = ${workspaceId}::uuid AND "deleted_at" IS NULL FOR UPDATE`,
+      );
+
+      const existing = await tx.page.findFirst({
+        where: { id: pageId, workspaceId, deletedAt: null },
+      });
+      if (!existing) {
+        throw new NotFoundException('Page not found');
+      }
+
+      const revision = await tx.pageRevision.create({
+        data: {
+          pageId: existing.id,
+          title: existing.title,
+          contentJson: existing.contentJson as Prisma.InputJsonValue,
+          reason: 'manual',
+        },
+        select: {
+          id: true,
+          title: true,
+          reason: true,
+          createdAt: true,
+        },
+      });
+
+      await this.prunePageRevisions(tx, existing.id);
+      return revision;
+    });
+
+    return {
+      revision: {
+        id: created.id,
+        title: created.title,
+        reason: created.reason as PageRevisionReason,
+        createdAt: created.createdAt.toISOString(),
+      },
+    };
+  }
+
+  async restoreRevision(
+    workspaceId: string,
+    pageId: string,
+    revisionId: string,
+    dto: RestorePageRevisionDto,
+  ): Promise<{ page: PageSummaryDto }> {
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(
+        Prisma.sql`SELECT "id" FROM "pages" WHERE "id" = ${pageId}::uuid AND "workspace_id" = ${workspaceId}::uuid AND "deleted_at" IS NULL FOR UPDATE`,
+      );
+
+      const existing = await tx.page.findFirst({
+        where: { id: pageId, workspaceId, deletedAt: null },
+      });
+      if (!existing) {
+        throw new NotFoundException('Page not found');
+      }
+
+      if (existing.version !== dto.expectedVersion) {
+        throw new ConflictException('Page has been modified by another session');
+      }
+
+      const revision = await tx.pageRevision.findFirst({
+        where: { id: revisionId, pageId: existing.id },
+      });
+      if (!revision) {
+        throw new NotFoundException('Revision not found');
+      }
+
+      const validatedDoc = validateTipTapDocument(revision.contentJson);
+      const contentText = extractPlainText(validatedDoc);
+      const extractedLinks = extractInternalLinks(validatedDoc);
+
+      await tx.pageLink.deleteMany({
+        where: { sourcePageId: existing.id },
+      });
+
+      if (extractedLinks.length > 0) {
+        const targetIds = extractedLinks.map((l) => l.targetPageId);
+        const validTargets = await tx.page.findMany({
+          where: {
+            id: { in: targetIds },
+            workspaceId,
+          },
+          select: { id: true },
+        });
+        const validTargetSet = new Set(validTargets.map((t) => t.id));
+        const linkRows = extractedLinks
+          .filter((link) => validTargetSet.has(link.targetPageId))
+          .map((link) => ({
+            workspaceId,
+            sourcePageId: existing.id,
+            targetPageId: link.targetPageId,
+            contextSnippet: link.contextSnippet,
+          }));
+
+        if (linkRows.length > 0) {
+          await tx.pageLink.createMany({ data: linkRows });
+        }
+      }
+
+      await tx.pageRevision.create({
+        data: {
+          pageId: existing.id,
+          title: existing.title,
+          contentJson: existing.contentJson as Prisma.InputJsonValue,
+          reason: 'pre_restore',
+        },
+      });
+
+      await this.prunePageRevisions(tx, existing.id);
+
+      return tx.page.update({
+        where: { id: existing.id },
+        data: {
+          title: revision.title,
+          contentJson: validatedDoc as unknown as Prisma.InputJsonValue,
+          contentText,
+          version: { increment: 1 },
+        },
+      });
+    });
+
+    return { page: this.toPageSummary(updated) };
   }
 }

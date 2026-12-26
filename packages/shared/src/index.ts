@@ -168,6 +168,27 @@ export interface RelatedPagesResponse {
   suggestions: RelatedPageSuggestionDto[];
 }
 
+export type PageRevisionReason = 'auto' | 'manual' | 'pre_restore';
+
+export interface PageRevisionSummaryDto {
+  id: string;
+  title: string;
+  reason: PageRevisionReason;
+  createdAt: string;
+}
+
+export interface PageRevisionDetailDto extends PageRevisionSummaryDto {
+  contentJson: Record<string, unknown>;
+}
+
+export interface PageRevisionsListResponse {
+  revisions: PageRevisionSummaryDto[];
+}
+
+export interface PageRevisionDetailResponse {
+  revision: PageRevisionDetailDto;
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

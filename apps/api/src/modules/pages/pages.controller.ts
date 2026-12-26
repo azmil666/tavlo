@@ -16,6 +16,9 @@ import type {
   BacklinksResponse,
   PageDetailResponse,
   PageGraphResponse,
+  PageRevisionDetailResponse,
+  PageRevisionsListResponse,
+  PageRevisionSummaryDto,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
@@ -29,6 +32,7 @@ import {
   GetPageQueryDto,
   GetPageTreeQueryDto,
   MovePageDto,
+  RestorePageRevisionDto,
   UpdatePageDto,
 } from './dto/pages.dto';
 import { PagesService } from './pages.service';
@@ -84,6 +88,43 @@ export class PagesController {
     @Query() query: GetPageGraphQueryDto,
   ): Promise<PageGraphResponse> {
     return this.pagesService.getGraph(ctx.workspace.id, pageId, query.depth ?? 1);
+  }
+
+  @Get(':id/revisions')
+  listRevisions(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+  ): Promise<PageRevisionsListResponse> {
+    return this.pagesService.listRevisions(ctx.workspace.id, pageId);
+  }
+
+  @Get(':id/revisions/:revisionId')
+  getRevisionById(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+    @Param('revisionId', new ParseUUIDPipe()) revisionId: string,
+  ): Promise<PageRevisionDetailResponse> {
+    return this.pagesService.getRevisionById(ctx.workspace.id, pageId, revisionId);
+  }
+
+  @Post(':id/revisions')
+  @HttpCode(HttpStatus.CREATED)
+  createManualRevision(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+  ): Promise<{ revision: PageRevisionSummaryDto }> {
+    return this.pagesService.createManualRevision(ctx.workspace.id, pageId);
+  }
+
+  @Post(':id/revisions/:revisionId/restore')
+  @HttpCode(HttpStatus.OK)
+  restoreRevision(
+    @CurrentAuth() ctx: ValidatedSessionContext,
+    @Param('id', new ParseUUIDPipe()) pageId: string,
+    @Param('revisionId', new ParseUUIDPipe()) revisionId: string,
+    @Body() dto: RestorePageRevisionDto,
+  ): Promise<{ page: PageSummaryDto }> {
+    return this.pagesService.restoreRevision(ctx.workspace.id, pageId, revisionId, dto);
   }
 
   @Patch(':id')

@@ -98,3 +98,9 @@ export class MovePageDto {
   @Min(0)
   sortOrder!: number;
 }
+
+export class RestorePageRevisionDto {
+  @IsInt()
+  @Min(1)
+  expectedVersion!: number;
+}
