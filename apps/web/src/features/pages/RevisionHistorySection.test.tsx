@@ -415,4 +415,168 @@ describe('RevisionHistorySection', () => {
 
     expect(screen.queryByText('Stale Revision')).not.toBeInTheDocument();
   });
+
+  it('handles detail fetch error/retry, conflict state messaging, and isolates preview from active editor', async () => {
+    mockFetchPageRevisions.mockResolvedValue({
+      revisions: [
+        {
+          id: 'r1',
+          title: 'Snapshot One',
+          reason: 'manual',
+          createdAt: '2026-12-26T10:00:00.000Z',
+        },
+      ],
+    });
+    mockFetchPageRevisionById
+      .mockRejectedValueOnce(new ApiClientError(500, 'INTERNAL_ERROR', 'Snapshot fetch failed'))
+      .mockResolvedValueOnce({
+        revision: {
+          id: 'r1',
+          title: 'Snapshot One',
+          reason: 'manual',
+          createdAt: '2026-12-26T10:00:00.000Z',
+          contentJson: makeDoc('Isolated preview body'),
+        },
+      });
+
+    const onFlush = vi.fn();
+    const onRestoreSuccess = vi.fn();
+
+    render(
+      <RevisionHistorySection
+        pageId="p1"
+        isOpen
+        currentVersion={3}
+        saveStatus="conflict"
+        onFlushPendingSave={onFlush}
+        onRestoreSuccess={onRestoreSuccess}
+        activePages={[]}
+        trashedPages={[]}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Snapshot One/i }));
+    expect(await screen.findByText('Snapshot fetch failed')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => {
+      expect(screen.getByText('Isolated preview body')).toBeInTheDocument();
+    });
+
+    // Preview has no toolbar and does not trigger active editor callbacks
+    expect(screen.queryByRole('toolbar', { name: 'Formatting options' })).not.toBeInTheDocument();
+    expect(onFlush).not.toHaveBeenCalled();
+    expect(onRestoreSuccess).not.toHaveBeenCalled();
+
+    // Conflict state disables restore, shows conflict guidance, and hides pending-save button
+    expect(screen.getByRole('button', { name: 'Restore this version' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'This page has a version conflict. Resolve or reload the page before restoring.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save pending changes' })).not.toBeInTheDocument();
+  });
+
+  it('ignores stale restore and checkpoint responses arriving after page switch', async () => {
+    let resolveStaleRestore!: (val: { page: PageSummaryDto }) => void;
+    const staleRestorePromise = new Promise<{ page: PageSummaryDto }>((resolve) => {
+      resolveStaleRestore = resolve;
+    });
+    let resolveStaleCheckpoint!: (val: { revision: PageRevisionSummaryDto }) => void;
+    const staleCheckpointPromise = new Promise<{ revision: PageRevisionSummaryDto }>((resolve) => {
+      resolveStaleCheckpoint = resolve;
+    });
+
+    mockFetchPageRevisions
+      .mockResolvedValueOnce({
+        revisions: [
+          {
+            id: 'r1',
+            title: 'Page 1 Snapshot',
+            reason: 'manual',
+            createdAt: '2026-12-26T10:00:00.000Z',
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        revisions: [
+          {
+            id: 'r2',
+            title: 'Page 2 Snapshot',
+            reason: 'manual',
+            createdAt: '2026-12-26T10:05:00.000Z',
+          },
+        ],
+      });
+
+    mockFetchPageRevisionById.mockResolvedValue({
+      revision: {
+        id: 'r1',
+        title: 'Page 1 Snapshot',
+        reason: 'manual',
+        createdAt: '2026-12-26T10:00:00.000Z',
+        contentJson: makeDoc('Page 1 body'),
+      },
+    });
+    mockRestorePageRevision.mockReturnValueOnce(staleRestorePromise);
+    mockCreatePageRevision.mockReturnValueOnce(staleCheckpointPromise);
+
+    const onRestoreSuccess = vi.fn();
+    const { rerender } = render(
+      <RevisionHistorySection
+        pageId="p1"
+        isOpen
+        currentVersion={2}
+        saveStatus="saved"
+        onFlushPendingSave={vi.fn()}
+        onRestoreSuccess={onRestoreSuccess}
+        activePages={[]}
+        trashedPages={[]}
+      />,
+    );
+
+    // Start restore on p1
+    fireEvent.click(await screen.findByRole('button', { name: /Page 1 Snapshot/i }));
+    await screen.findByText('Page 1 body');
+    fireEvent.click(screen.getByRole('button', { name: 'Restore this version' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm restore' }));
+
+    // Also start checkpoint on p1
+    fireEvent.click(screen.getByRole('button', { name: 'Create checkpoint' }));
+
+    // Switch to p2 before either resolves
+    rerender(
+      <RevisionHistorySection
+        pageId="p2"
+        isOpen
+        currentVersion={1}
+        saveStatus="saved"
+        onFlushPendingSave={vi.fn()}
+        onRestoreSuccess={onRestoreSuccess}
+        activePages={[]}
+        trashedPages={[]}
+      />,
+    );
+
+    expect(await screen.findByText('Page 2 Snapshot')).toBeInTheDocument();
+
+    await act(async () => {
+      resolveStaleRestore({ page: SAMPLE_PAGE });
+      resolveStaleCheckpoint({
+        revision: {
+          id: 'r1-cp',
+          title: 'Stale Checkpoint',
+          reason: 'manual',
+          createdAt: '2026-12-26T10:01:00.000Z',
+        },
+      });
+      await Promise.resolve();
+    });
+
+    expect(onRestoreSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText('Version restored')).not.toBeInTheDocument();
+    expect(screen.queryByText('Checkpoint saved')).not.toBeInTheDocument();
+    expect(screen.getByText('Page 2 Snapshot')).toBeInTheDocument();
+  });
 });

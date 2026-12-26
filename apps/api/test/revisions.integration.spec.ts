@@ -338,4 +338,158 @@ describe('Page Revisions & Restore Integration (PostgreSQL)', () => {
     await agentA.post(`/api/v1/pages/${pageA1.id}/revisions`).set(CSRF_HEADERS).expect(404);
     expect(pageB.id).toBeTruthy();
   });
+
+  it('prevents concurrent autosaves from creating duplicate auto snapshots or partial revisions on conflict', async () => {
+    const { agent } = await registerAgent('rev-concurrent-auto@tavlo.local');
+    const page = await createPage(agent, 'Concurrent Auto');
+
+    const [res1, res2] = await Promise.all([
+      agent
+        .patch(`/api/v1/pages/${page.id}`)
+        .set(CSRF_HEADERS)
+        .send({
+          contentJson: makeDoc([paragraph('Concurrent edit A')]),
+          expectedVersion: page.version,
+        }),
+      agent
+        .patch(`/api/v1/pages/${page.id}`)
+        .set(CSRF_HEADERS)
+        .send({
+          contentJson: makeDoc([paragraph('Concurrent edit B')]),
+          expectedVersion: page.version,
+        }),
+    ]);
+
+    const statuses = [res1.status, res2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    const revs = await agent.get(`/api/v1/pages/${page.id}/revisions`).expect(200);
+    expect(revs.body.revisions).toHaveLength(1);
+    expect(revs.body.revisions[0].reason).toBe('auto');
+
+    const current = await agent.get(`/api/v1/pages/${page.id}`).expect(200);
+    expect(current.body.page.version).toBe(page.version + 1);
+  });
+
+  it('allows at most one concurrent restore with the same expectedVersion and avoids duplicate pre_restore snapshots', async () => {
+    const { agent } = await registerAgent('rev-concurrent-restore@tavlo.local');
+    const page = await createPage(agent, 'Concurrent Restore');
+
+    const v2 = await agent
+      .patch(`/api/v1/pages/${page.id}`)
+      .set(CSRF_HEADERS)
+      .send({
+        title: 'Checkpoint V2',
+        contentJson: makeDoc([paragraph('Restorable body')]),
+        expectedVersion: page.version,
+      })
+      .expect(200);
+
+    const cp = await agent.post(`/api/v1/pages/${page.id}/revisions`).set(CSRF_HEADERS).expect(201);
+
+    const v3 = await agent
+      .patch(`/api/v1/pages/${page.id}`)
+      .set(CSRF_HEADERS)
+      .send({
+        title: 'Current V3',
+        contentJson: makeDoc([paragraph('Newer body')]),
+        expectedVersion: v2.body.page.version,
+      })
+      .expect(200);
+
+    const [r1, r2] = await Promise.all([
+      agent
+        .post(`/api/v1/pages/${page.id}/revisions/${cp.body.revision.id}/restore`)
+        .set(CSRF_HEADERS)
+        .send({ expectedVersion: v3.body.page.version }),
+      agent
+        .post(`/api/v1/pages/${page.id}/revisions/${cp.body.revision.id}/restore`)
+        .set(CSRF_HEADERS)
+        .send({ expectedVersion: v3.body.page.version }),
+    ]);
+
+    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+
+    const revs = await agent.get(`/api/v1/pages/${page.id}/revisions`).expect(200);
+    const preRestores = revs.body.revisions.filter(
+      (r: { reason: string }) => r.reason === 'pre_restore',
+    );
+    expect(preRestores).toHaveLength(1);
+
+    const current = await agent.get(`/api/v1/pages/${page.id}`).expect(200);
+    expect(current.body.page.version).toBe(v3.body.page.version + 1);
+    expect(current.body.page.title).toBe('Checkpoint V2');
+  });
+
+  it('removes obsolete PageLink records and backlinks when restoring a snapshot without internal links', async () => {
+    const { agent } = await registerAgent('rev-unlink-restore@tavlo.local');
+    const targetPage = await createPage(agent, 'Target Page');
+    const sourcePage = await createPage(agent, 'Source Page');
+
+    // Checkpoint 1 has NO internal links
+    const cpNoLinks = await agent
+      .post(`/api/v1/pages/${sourcePage.id}/revisions`)
+      .set(CSRF_HEADERS)
+      .expect(201);
+
+    // Update sourcePage to add an internal link to targetPage
+    const linked = await agent
+      .patch(`/api/v1/pages/${sourcePage.id}`)
+      .set(CSRF_HEADERS)
+      .send({
+        contentJson: makeDoc([linkParagraph(targetPage.id, targetPage.title)]),
+        expectedVersion: sourcePage.version,
+      })
+      .expect(200);
+
+    const blBefore = await agent.get(`/api/v1/pages/${targetPage.id}/backlinks`).expect(200);
+    expect(blBefore.body.backlinks).toHaveLength(1);
+
+    // Restore Checkpoint 1 (no links) -> PageLink and backlink must disappear
+    await agent
+      .post(`/api/v1/pages/${sourcePage.id}/revisions/${cpNoLinks.body.revision.id}/restore`)
+      .set(CSRF_HEADERS)
+      .send({ expectedVersion: linked.body.page.version })
+      .expect(200);
+
+    const blAfter = await agent.get(`/api/v1/pages/${targetPage.id}/backlinks`).expect(200);
+    expect(blAfter.body.backlinks).toEqual([]);
+
+    const linkCount = await prisma.pageLink.count({ where: { sourcePageId: sourcePage.id } });
+    expect(linkCount).toBe(0);
+  });
+
+  it('enforces the 50-revision cap across mixed types and never prunes revisions from another page', async () => {
+    const { agent } = await registerAgent('rev-mixed-cap@tavlo.local');
+    const pageA = await createPage(agent, 'Page A');
+    const pageB = await createPage(agent, 'Page B');
+
+    await agent.post(`/api/v1/pages/${pageB.id}/revisions`).set(CSRF_HEADERS).expect(201);
+
+    const baseTime = Date.now() - 200 * 60 * 1000;
+    // Seed 50 pre_restore revisions on pageA (no auto revisions left)
+    await prisma.pageRevision.createMany({
+      data: Array.from({ length: 50 }, (_, i) => ({
+        pageId: pageA.id,
+        title: `Pre ${i + 1}`,
+        contentJson: makeDoc([paragraph(`Pre ${i + 1}`)]) as Prisma.InputJsonValue,
+        reason: 'pre_restore',
+        createdAt: new Date(baseTime + i * 1000),
+      })),
+    });
+
+    // Adding a manual checkpoint prunes oldest pre_restore ('Pre 1') to stay at 50
+    await agent.post(`/api/v1/pages/${pageA.id}/revisions`).set(CSRF_HEADERS).expect(201);
+
+    const listA = await agent.get(`/api/v1/pages/${pageA.id}/revisions`).expect(200);
+    expect(listA.body.revisions).toHaveLength(50);
+    const titlesA = listA.body.revisions.map((r: { title: string }) => r.title);
+    expect(titlesA).not.toContain('Pre 1');
+    expect(titlesA).toContain('Pre 2');
+
+    // Page B's revision is completely untouched
+    const listB = await agent.get(`/api/v1/pages/${pageB.id}/revisions`).expect(200);
+    expect(listB.body.revisions).toHaveLength(1);
+  });
 });

@@ -77,7 +77,7 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-006 — Page Nesting Depth & Revision Retention Limits
-- **Status**: `RESOLVED (Phase 11 Milestone 0)` — **Page nesting depth cap (`10` levels, root = depth 1)** is Approved (`DEC-015`). **Revision retention & snapshot policy** is Approved (`DEC-019`):
+- **Status**: `RESOLVED & IMPLEMENTED (Phase 04 / Phase 11)` — **Page nesting depth cap (`10` levels, root = depth 1)** is Approved (`DEC-015`). **Revision retention & snapshot policy** is Approved (`DEC-019`) and implemented & verified in Phase 11:
   1. **Automatic revisions (`auto`)**: At most `1` per page in any `5`-minute interval, created only when `title` or `contentJson` actually changes (never for unchanged autosaves or metadata-only updates).
   2. **Hard retention cap**: Maximum `50` revisions per page across all revision types (`auto`, `manual`, `pre_restore`).
   3. **Pruning priority**: Delete oldest `auto` revisions first; if total revisions still exceed `50` due to `manual` or `pre_restore` revisions, prune the oldest remaining revisions until `<= 50` (older `manual`/`pre_restore` revisions may eventually be pruned to enforce the hard cap).

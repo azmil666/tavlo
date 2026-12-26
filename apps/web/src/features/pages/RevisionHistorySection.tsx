@@ -4,7 +4,7 @@ import type {
   PageRevisionSummaryDto,
   PageSummaryDto,
 } from '@tavlo/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -84,6 +84,16 @@ export function RevisionHistorySection({
     description?: string;
   } | null>(null);
 
+  const activePageIdRef = useRef<string | undefined>(pageId);
+  activePageIdRef.current = pageId;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Reset state on page switch
   useEffect(() => {
     setRevisions([]);
@@ -92,6 +102,8 @@ export function RevisionHistorySection({
     setDetail(null);
     setDetailError(null);
     setConfirmOpen(false);
+    setCreatingCheckpoint(false);
+    setRestoring(false);
     setToastState(null);
   }, [pageId]);
 
@@ -174,11 +186,15 @@ export function RevisionHistorySection({
   }, [detailRetryNonce, isOpen, pageId, selectedRevisionId]);
 
   const handleCreateCheckpoint = async () => {
-    if (!pageId || creatingCheckpoint) return;
+    const requestPageId = pageId;
+    if (!requestPageId || creatingCheckpoint) return;
     setCreatingCheckpoint(true);
     setToastState(null);
     try {
-      const { revision } = await createPageRevision(pageId);
+      const { revision } = await createPageRevision(requestPageId);
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) {
+        return;
+      }
       setListRefreshNonce((n) => n + 1);
       setSelectedRevisionId(revision.id);
       setToastState({
@@ -187,25 +203,39 @@ export function RevisionHistorySection({
         description: 'Created a manual snapshot of the current persisted page.',
       });
     } catch (err: unknown) {
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) {
+        return;
+      }
       setToastState({
         variant: 'error',
         title: 'Checkpoint failed',
         description: err instanceof ApiClientError ? err.message : 'Unable to create checkpoint.',
       });
     } finally {
-      setCreatingCheckpoint(false);
+      if (mountedRef.current && activePageIdRef.current === requestPageId) {
+        setCreatingCheckpoint(false);
+      }
     }
   };
 
   const canRestoreNow = saveStatus === 'saved' && currentVersion !== null && !restoring;
 
   const handleConfirmRestore = async () => {
-    if (!pageId || !detail || !canRestoreNow) return;
+    const requestPageId = pageId;
+    if (!requestPageId || !detail || !canRestoreNow) return;
+    const restoredTitle = detail.title;
     setRestoring(true);
     setToastState(null);
 
     try {
-      const { page: restoredPage } = await restorePageRevision(pageId, detail.id, currentVersion);
+      const { page: restoredPage } = await restorePageRevision(
+        requestPageId,
+        detail.id,
+        currentVersion,
+      );
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) {
+        return;
+      }
       setConfirmOpen(false);
       setSelectedRevisionId(null);
       setDetail(null);
@@ -214,9 +244,12 @@ export function RevisionHistorySection({
       setToastState({
         variant: 'success',
         title: 'Version restored',
-        description: `Restored "${detail.title || 'Untitled'}" (now version ${restoredPage.version}).`,
+        description: `Restored "${restoredTitle || 'Untitled'}" (now version ${restoredPage.version}).`,
       });
     } catch (err: unknown) {
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) {
+        return;
+      }
       setConfirmOpen(false);
       if (err instanceof ApiClientError && err.status === 409) {
         setToastState({
@@ -233,7 +266,9 @@ export function RevisionHistorySection({
         });
       }
     } finally {
-      setRestoring(false);
+      if (mountedRef.current && activePageIdRef.current === requestPageId) {
+        setRestoring(false);
+      }
     }
   };
 
@@ -405,7 +440,9 @@ export function RevisionHistorySection({
                   <p>
                     {saveStatus === 'saving'
                       ? 'Saving in progress. Wait for autosave to finish before restoring.'
-                      : 'You have unsaved edits. Save your current changes before restoring.'}
+                      : saveStatus === 'conflict'
+                        ? 'This page has a version conflict. Resolve or reload the page before restoring.'
+                        : 'You have unsaved edits. Save your current changes before restoring.'}
                   </p>
                   {saveStatus === 'unsaved' || saveStatus === 'error' ? (
                     <Button

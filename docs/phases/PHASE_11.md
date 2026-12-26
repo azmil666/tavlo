@@ -35,10 +35,10 @@ Implement basic page revision snapshots (throttled autosave snapshots + manual c
 - No character-by-character CRDT timeline or visual side-by-side rich-text diffing.
 
 ## 9. Exit Gate
-Revisions list, preview, and non-destructive restore pass all integration and E2E tests.
+Revisions list, preview, and non-destructive restore pass all unit, PostgreSQL integration, and Playwright E2E tests (Exit Gate satisfied).
 
 ## 10. Implementation Status
-- **Milestone 0 (Policy & Architecture Audit)**: Completed (`DEC-025`).
+- **Milestone 0 (Policy & Architecture Audit)**: Completed (`DEC-019`, `OQ-006`).
 - **Milestone 1 (Backend Revision Snapshots & API)**: Completed and verified.
-- **Milestone 2 (History UI, Preview & Restore Flow)**: Completed and verified (unit, integration, and Playwright E2E tests passing).
-- **Milestone 3 (Final Acceptance & Documentation Reconciliation)**: Pending.
+- **Milestone 2 (History UI, Preview & Restore Flow)**: Completed and verified.
+- **Milestone 3 (Final Acceptance & Hardening)**: Completed and verified across unit, PostgreSQL 16 integration, and Playwright E2E suites.
