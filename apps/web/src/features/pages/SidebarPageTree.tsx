@@ -190,14 +190,14 @@ export function SidebarPageTree({
           onClick={() => void onCreatePage(null)}
           aria-label="New page"
           title="New page"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-elevated hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo"
         >
           <PlusIcon className="h-4 w-4" />
         </button>
       </div>
 
       {pages.length === 0 ? (
-        <div className="rounded-md border border-hairline bg-canvas p-3 text-xs text-ink-secondary">
+        <div className="rounded-xl border border-hairline bg-elevated p-3 text-xs text-ink-secondary">
           <p>No pages yet.</p>
           <button
             type="button"
@@ -229,10 +229,10 @@ export function SidebarPageTree({
                   tabIndex={0}
                   onKeyDown={(e) => handleTreeKeyDown(e, item)}
                   style={{ paddingLeft: `${(depth - 1) * 14 + 6}px` }}
-                  className={`group flex min-h-8 items-center justify-between gap-1 rounded-md pr-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-indigo ${
+                  className={`group flex min-h-8 items-center justify-between gap-1 rounded-xl pr-1 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-indigo ${
                     isActive
-                      ? 'bg-tint-indigo font-medium text-indigo'
-                      : 'text-ink hover:bg-canvas/80'
+                      ? 'bg-tint-indigo font-semibold text-indigo shadow-2xs'
+                      : 'text-ink hover:bg-elevated/90'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-1">

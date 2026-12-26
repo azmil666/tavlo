@@ -201,7 +201,7 @@ export function SearchPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-canvas text-ink">
-      <header className="border-b border-hairline bg-surface px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-hairline bg-elevated/90 px-4 py-4 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
@@ -212,7 +212,7 @@ export function SearchPage() {
 
           <Link
             to="/app"
-            className="inline-flex min-h-9 items-center rounded-md border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
+            className="inline-flex min-h-9 items-center rounded-xl border border-hairline bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
           >
             Back to workspace
           </Link>
@@ -235,7 +235,7 @@ export function SearchPage() {
               value={inputValue}
               onChange={(event) => setInputValue(event.target.value)}
               placeholder="Search titles and content…"
-              className="min-h-11 w-full rounded-lg border border-border-strong bg-elevated py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
+              className="min-h-11 w-full rounded-xl border border-border-strong bg-elevated py-2.5 pr-10 pl-10 text-sm text-ink placeholder:text-ink-muted shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo"
             />
             {inputValue ? (
               <button

@@ -236,7 +236,7 @@ export function LocalGraphCanvas({
             <button
               type="button"
               onClick={onExpand}
-              className="rounded border border-hairline bg-canvas px-2 py-1 text-[11px] font-medium text-indigo transition-colors hover:bg-tint-indigo focus-visible:outline-2 focus-visible:outline-indigo"
+              className="rounded-lg border border-hairline bg-elevated px-2.5 py-1 text-[11px] font-medium text-indigo shadow-2xs transition-colors hover:bg-tint-indigo focus-visible:outline-2 focus-visible:outline-indigo"
             >
               Expand
             </button>
@@ -270,7 +270,7 @@ export function LocalGraphCanvas({
             role="img"
             aria-label="Local knowledge graph canvas"
             style={{ height: `${height}px` }}
-            className="w-full overflow-hidden rounded-md border border-hairline bg-canvas"
+            className="tavlo-graph-backdrop w-full overflow-hidden rounded-2xl border border-hairline shadow-xs"
           />
 
           {graph?.truncated ? (
@@ -280,7 +280,7 @@ export function LocalGraphCanvas({
           ) : null}
 
           {selectedNode ? (
-            <div className="flex items-center justify-between gap-2 rounded-md border border-hairline bg-canvas px-2.5 py-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-elevated px-3 py-2 text-xs shadow-2xs">
               <div className="min-w-0">
                 <p className="truncate font-medium text-ink">{selectedNode.title || 'Untitled'}</p>
                 <p className="text-[11px] text-ink-secondary">

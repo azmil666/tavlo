@@ -8,16 +8,22 @@ import {
   PauseIcon,
   PlayIcon,
   SearchIcon,
-  TagIcon,
 } from '../../components/ui/Icons';
 import { TavloBrandMark } from '../../components/ui/TavloBrandMark';
 import { useOptionalAuth } from '../auth/AuthContext';
 import { HeroLandscape } from './HeroLandscape';
+import { useScrollReveal } from './useScrollReveal';
+
+type ShowcaseTab = 'editor' | 'graph' | 'search';
 
 export function MarketingPage() {
   const auth = useOptionalAuth();
   const isAuthenticated = auth?.status === 'authenticated';
   const [scrolled, setScrolled] = useState(false);
+  const [activeTab, setActiveTab] = useState<ShowcaseTab>('editor');
+  const showcaseReveal = useScrollReveal<HTMLElement>();
+  const pillarsReveal = useScrollReveal<HTMLElement>();
+  const discoverReveal = useScrollReveal<HTMLElement>();
   const [motionPaused, setMotionPaused] = useState<boolean>(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return false;
@@ -233,19 +239,52 @@ export function MarketingPage() {
           </div>
         </section>
 
-        {/* Product Showcase: Framed Workspace Window */}
-        <section id="showcase" className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+        {/* Product Showcase: Interactive Framed Workspace Window */}
+        <section
+          id="showcase"
+          ref={showcaseReveal.ref}
+          data-visible={showcaseReveal.visible}
+          className="tavlo-reveal mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24"
+        >
           <div className="mx-auto max-w-2xl text-center">
             <h2 className="text-3xl font-bold tracking-[-0.025em] text-ink sm:text-4xl">
               A calm workspace built for deep, connected thinking
             </h2>
             <p className="mt-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
-              Every page combines distraction-free rich-text writing with live backlinks, tags,
-              collections, and an interactive neighborhood graph.
+              Switch between writing, local graph exploration, and ranked search inside one cohesive
+              workspace.
             </p>
+            <div
+              role="tablist"
+              aria-label="Workspace preview modes"
+              className="mt-6 inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-hairline bg-elevated p-1.5 shadow-xs"
+            >
+              {(
+                [
+                  { id: 'editor', label: 'Editor & Links' },
+                  { id: 'graph', label: 'Knowledge Graph' },
+                  { id: 'search', label: 'Search & Revisions' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-indigo ${
+                    activeTab === tab.id
+                      ? 'bg-ink text-white shadow-2xs'
+                      : 'text-ink-secondary hover:bg-surface hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="mt-12 overflow-hidden rounded-2xl border border-hairline bg-elevated shadow-xl">
+          <div className="mt-10 overflow-hidden rounded-3xl border border-hairline bg-elevated shadow-xl">
             {/* Window Chrome */}
             <div className="flex items-center justify-between border-b border-hairline bg-cream px-4 py-3">
               <div className="flex items-center gap-2">
@@ -253,7 +292,11 @@ export function MarketingPage() {
                 <span className="h-2.5 w-2.5 rounded-full bg-gold-soft" aria-hidden="true" />
                 <span className="h-2.5 w-2.5 rounded-full bg-meadow" aria-hidden="true" />
                 <span className="ml-2 font-mono text-xs text-ink-muted">
-                  tavlo.app /app/pages/distributed-systems
+                  {activeTab === 'editor'
+                    ? 'tavlo.app /app/pages/distributed-systems'
+                    : activeTab === 'graph'
+                      ? 'tavlo.app /app/graph?depth=2'
+                      : 'tavlo.app /app/search?q=consensus'}
                 </span>
               </div>
               <span className="rounded-full bg-tint-meadow px-2.5 py-0.5 text-xs font-medium text-meadow-deep">
@@ -261,158 +304,320 @@ export function MarketingPage() {
               </span>
             </div>
 
-            {/* Three-Pane Workspace Preview */}
-            <div className="grid grid-cols-1 lg:grid-cols-12">
-              {/* Left Sidebar Preview */}
-              <div className="border-b border-hairline bg-cream/60 p-4 lg:col-span-3 lg:border-r lg:border-b-0">
-                <p className="text-xs font-semibold text-ink-muted">Workspace Pages</p>
-                <ul className="mt-3 space-y-1 text-sm">
-                  <li className="rounded-lg px-2.5 py-1.5 font-medium text-ink-secondary">
-                    Computer Science Hub
-                  </li>
-                  <li className="ml-3 rounded-lg bg-tint-indigo px-2.5 py-1.5 font-semibold text-indigo">
-                    Distributed Systems
-                  </li>
-                  <li className="ml-3 rounded-lg px-2.5 py-1.5 text-ink-secondary">
-                    Database Internals
-                  </li>
-                  <li className="rounded-lg px-2.5 py-1.5 font-medium text-ink-secondary">
-                    AI &amp; Machine Learning
-                  </li>
-                  <li className="ml-3 rounded-lg px-2.5 py-1.5 text-ink-secondary">
-                    Retrieval-Augmented Gen
-                  </li>
-                </ul>
-              </div>
-
-              {/* Center Editor Preview */}
-              <div className="p-6 lg:col-span-6 lg:p-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-tint-indigo px-2.5 py-0.5 text-xs font-medium text-indigo">
-                    #systems
-                  </span>
-                  <span className="rounded-full bg-tint-meadow px-2.5 py-0.5 text-xs font-medium text-meadow-deep">
-                    #architecture
-                  </span>
-                  <span className="rounded-full border border-hairline bg-canvas px-2.5 py-0.5 text-xs text-ink-secondary">
-                    Core Foundations
-                  </span>
+            {activeTab === 'editor' ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                <div className="border-b border-hairline bg-cream/60 p-4 lg:col-span-3 lg:border-r lg:border-b-0">
+                  <p className="text-xs font-semibold text-ink-muted">Workspace Pages</p>
+                  <ul className="mt-3 space-y-1 text-sm">
+                    <li className="rounded-xl px-2.5 py-1.5 font-medium text-ink-secondary">
+                      Computer Science Hub
+                    </li>
+                    <li className="ml-3 rounded-xl bg-tint-indigo px-2.5 py-1.5 font-semibold text-indigo">
+                      Distributed Systems
+                    </li>
+                    <li className="ml-3 rounded-xl px-2.5 py-1.5 text-ink-secondary">
+                      Database Internals
+                    </li>
+                    <li className="rounded-xl px-2.5 py-1.5 font-medium text-ink-secondary">
+                      AI &amp; Machine Learning
+                    </li>
+                    <li className="ml-3 rounded-xl px-2.5 py-1.5 text-ink-secondary">
+                      Retrieval-Augmented Gen
+                    </li>
+                  </ul>
                 </div>
-                <h3 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-                  Distributed Systems &amp; Consensus
-                </h3>
-                <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                  Replication logs and Raft leader election ensure durable state across nodes. Pair
-                  these invariants with{' '}
-                  <span className="inline-flex items-center gap-1 rounded-md bg-tint-indigo px-1.5 py-0.5 font-medium text-indigo">
-                    [[Database Internals &amp; Indexing]]
-                  </span>{' '}
-                  and{' '}
-                  <span className="inline-flex items-center gap-1 rounded-md bg-tint-indigo px-1.5 py-0.5 font-medium text-indigo">
-                    [[PostgreSQL Full-Text Search]]
-                  </span>{' '}
-                  when designing low-latency read paths.
-                </p>
-              </div>
 
-              {/* Right Context Panel Preview */}
-              <div className="border-t border-hairline bg-cream/40 p-4 lg:col-span-3 lg:border-t-0 lg:border-l">
-                <p className="text-xs font-semibold text-ink-muted">Local Graph (Depth 2)</p>
-                <div className="mt-3 rounded-xl border border-hairline bg-elevated p-3">
-                  <svg viewBox="0 0 220 130" className="h-28 w-full" aria-hidden="true">
-                    <line x1="110" y1="65" x2="45" y2="32" stroke="#B6C6BA" strokeWidth="1.75" />
-                    <line x1="110" y1="65" x2="175" y2="34" stroke="#B6C6BA" strokeWidth="1.75" />
-                    <line x1="110" y1="65" x2="55" y2="104" stroke="#B6C6BA" strokeWidth="1.75" />
-                    <line x1="110" y1="65" x2="172" y2="102" stroke="#B6C6BA" strokeWidth="1.75" />
-                    <circle cx="110" cy="65" r="11" fill="#1677D2" />
-                    <circle cx="45" cy="32" r="7" fill="#1E8247" />
-                    <circle cx="175" cy="34" r="7" fill="#1E8247" />
-                    <circle cx="55" cy="104" r="6" fill="#3496EE" />
-                    <circle cx="172" cy="102" r="6" fill="#3496EE" />
+                <div className="p-6 lg:col-span-6 lg:p-8">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-tint-indigo px-2.5 py-0.5 text-xs font-medium text-indigo">
+                      #systems
+                    </span>
+                    <span className="rounded-full bg-tint-meadow px-2.5 py-0.5 text-xs font-medium text-meadow-deep">
+                      #architecture
+                    </span>
+                    <span className="rounded-full border border-hairline bg-canvas px-2.5 py-0.5 text-xs text-ink-secondary">
+                      Core Foundations
+                    </span>
+                  </div>
+                  <h3 className="mt-4 text-2xl font-bold tracking-tight text-ink">
+                    Distributed Systems &amp; Consensus
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                    Replication logs and Raft leader election ensure durable state across nodes.
+                    Pair these invariants with{' '}
+                    <span className="inline-flex items-center gap-1 rounded-md bg-tint-indigo px-1.5 py-0.5 font-medium text-indigo">
+                      [[Database Internals &amp; Indexing]]
+                    </span>{' '}
+                    and{' '}
+                    <span className="inline-flex items-center gap-1 rounded-md bg-tint-indigo px-1.5 py-0.5 font-medium text-indigo">
+                      [[PostgreSQL Full-Text Search]]
+                    </span>{' '}
+                    when designing low-latency read paths.
+                  </p>
+                </div>
+
+                <div className="border-t border-hairline bg-cream/40 p-4 lg:col-span-3 lg:border-t-0 lg:border-l">
+                  <p className="text-xs font-semibold text-ink-muted">Local Graph (Depth 2)</p>
+                  <div className="mt-3 rounded-xl border border-hairline bg-elevated p-3">
+                    <svg viewBox="0 0 220 130" className="h-28 w-full" aria-hidden="true">
+                      <line x1="110" y1="65" x2="45" y2="32" stroke="#B6C6BA" strokeWidth="1.75" />
+                      <line x1="110" y1="65" x2="175" y2="34" stroke="#B6C6BA" strokeWidth="1.75" />
+                      <line x1="110" y1="65" x2="55" y2="104" stroke="#B6C6BA" strokeWidth="1.75" />
+                      <line
+                        x1="110"
+                        y1="65"
+                        x2="172"
+                        y2="102"
+                        stroke="#B6C6BA"
+                        strokeWidth="1.75"
+                      />
+                      <circle cx="110" cy="65" r="11" fill="#1677D2" />
+                      <circle cx="45" cy="32" r="7" fill="#1E8247" />
+                      <circle cx="175" cy="34" r="7" fill="#1E8247" />
+                      <circle cx="55" cy="104" r="6" fill="#3496EE" />
+                      <circle cx="172" cy="102" r="6" fill="#3496EE" />
+                    </svg>
+                  </div>
+                  <p className="mt-4 text-xs font-semibold text-ink-muted">Backlinks (3)</p>
+                  <div className="mt-2 space-y-1.5 text-xs">
+                    <div className="rounded-xl border border-hairline bg-elevated px-2.5 py-1.5 font-medium text-ink">
+                      System Design Interview Notes
+                    </div>
+                    <div className="rounded-xl border border-hairline bg-elevated px-2.5 py-1.5 font-medium text-ink">
+                      Realtime Telemetry Dashboard
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : activeTab === 'graph' ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12">
+                <div className="tavlo-graph-backdrop flex min-h-[270px] items-center justify-center p-6 lg:col-span-8">
+                  <svg viewBox="0 0 420 220" className="h-52 w-full max-w-md" aria-hidden="true">
+                    <line x1="210" y1="110" x2="110" y2="54" stroke="#1677D2" strokeWidth="2" />
+                    <line x1="210" y1="110" x2="318" y2="58" stroke="#1677D2" strokeWidth="2" />
+                    <line x1="210" y1="110" x2="118" y2="170" stroke="#B6C6BA" strokeWidth="1.75" />
+                    <line x1="210" y1="110" x2="310" y2="166" stroke="#B6C6BA" strokeWidth="1.75" />
+                    <line x1="110" y1="54" x2="48" y2="108" stroke="#B6C6BA" strokeWidth="1.5" />
+                    <line x1="318" y1="58" x2="372" y2="114" stroke="#B6C6BA" strokeWidth="1.5" />
+                    <circle cx="210" cy="110" r="18" fill="#1677D2" />
+                    <circle
+                      cx="110"
+                      cy="54"
+                      r="12"
+                      fill="#FFFFFF"
+                      stroke="#1E8247"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="318"
+                      cy="58"
+                      r="12"
+                      fill="#FFFFFF"
+                      stroke="#1E8247"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="118"
+                      cy="170"
+                      r="12"
+                      fill="#FFFFFF"
+                      stroke="#1E8247"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="310"
+                      cy="166"
+                      r="12"
+                      fill="#FFFFFF"
+                      stroke="#1E8247"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="48"
+                      cy="108"
+                      r="8"
+                      fill="#EAF1F7"
+                      stroke="#7A8C9E"
+                      strokeWidth="2"
+                    />
+                    <circle
+                      cx="372"
+                      cy="114"
+                      r="8"
+                      fill="#EAF1F7"
+                      stroke="#7A8C9E"
+                      strokeWidth="2"
+                    />
                   </svg>
                 </div>
-                <p className="mt-4 text-xs font-semibold text-ink-muted">Backlinks (3)</p>
-                <div className="mt-2 space-y-1.5 text-xs">
-                  <div className="rounded-lg border border-hairline bg-elevated px-2.5 py-1.5 font-medium text-ink">
-                    System Design Interview Notes
-                  </div>
-                  <div className="rounded-lg border border-hairline bg-elevated px-2.5 py-1.5 font-medium text-ink">
-                    Realtime Telemetry Dashboard
+                <div className="border-t border-hairline bg-cream/40 p-5 lg:col-span-4 lg:border-t-0 lg:border-l">
+                  <p className="text-xs font-semibold text-ink-muted">Synchronized Connections</p>
+                  <div className="mt-3 space-y-2 text-xs">
+                    <div className="rounded-xl border border-indigo/25 bg-tint-indigo px-3 py-2 font-semibold text-indigo">
+                      Tavlo Knowledge Workspace (Center)
+                    </div>
+                    <div className="rounded-xl border border-hairline bg-elevated px-3 py-2 font-medium text-ink">
+                      NestJS Backend Architecture · 1 hop
+                    </div>
+                    <div className="rounded-xl border border-hairline bg-elevated px-3 py-2 font-medium text-ink">
+                      PostgreSQL Full-Text Search · 1 hop
+                    </div>
+                    <div className="rounded-xl border border-hairline bg-elevated px-3 py-2 text-ink-secondary">
+                      Graph Traversal (BFS &amp; DFS) · 2 hops
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 p-6 lg:grid-cols-12">
+                <div className="space-y-3 lg:col-span-7">
+                  <p className="text-xs font-semibold text-ink-muted">Ranked Full-Text Search</p>
+                  <div className="rounded-xl border border-hairline bg-canvas p-3.5">
+                    <p className="text-sm font-semibold text-ink">
+                      Distributed Systems &amp; Consensus
+                    </p>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      Replication logs and Raft{' '}
+                      <mark className="rounded bg-tint-gold px-1 text-ink">consensus</mark> ensure
+                      durable state across nodes.
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-hairline bg-canvas p-3.5">
+                    <p className="text-sm font-semibold text-ink">System Design Interview Notes</p>
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      Related notes: Distributed Systems &amp;{' '}
+                      <mark className="rounded bg-tint-gold px-1 text-ink">Consensus</mark>,
+                      Database Internals.
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-3 border-t border-hairline pt-4 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
+                  <p className="text-xs font-semibold text-ink-muted">Non-Destructive Revisions</p>
+                  <div className="rounded-xl border border-hairline bg-cream/60 p-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-ink">Manual checkpoint</span>
+                      <span className="rounded-full bg-tint-meadow px-2 py-0.5 font-medium text-meadow-deep">
+                        manual
+                      </span>
+                    </div>
+                    <p className="mt-1 text-ink-secondary">
+                      Restoring always saves a pre_restore snapshot first.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
-        {/* Four Pillars — Asymmetric Alternating Compositions */}
-        <section id="pillars" className="border-t border-hairline bg-elevated py-16 sm:py-24">
-          <div className="mx-auto max-w-6xl space-y-16 px-4 sm:px-8">
-            <div className="max-w-2xl">
+        {/* Four Pillars — Art-Directed Illustrated Bento Scenes */}
+        <section
+          id="pillars"
+          ref={pillarsReveal.ref}
+          data-visible={pillarsReveal.visible}
+          className="tavlo-reveal border-t border-hairline bg-canvas py-16 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl space-y-12 px-4 sm:px-8">
+            <div className="mx-auto max-w-2xl text-center">
               <h2 className="text-3xl font-bold tracking-[-0.025em] text-ink sm:text-4xl">
                 Four pillars designed to work together
               </h2>
               <p className="mt-3 text-base leading-relaxed text-ink-secondary">
-                No cluttered dashboards or bolted-on AI chat. Every part of Tavlo reinforces clear
-                writing and lasting connections.
+                Each capability lives in its own calm space — thoughtfully composed so writing,
+                organising, connecting, and discovering reinforce one another.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               {TAVLO_PILLARS.map((pillar, index) => {
-                const accents = [
-                  { badge: 'bg-tint-indigo text-indigo', border: 'border-indigo/20' },
-                  { badge: 'bg-tint-meadow text-meadow-deep', border: 'border-meadow/20' },
-                  { badge: 'bg-tint-gold text-gold', border: 'border-gold/25' },
-                  { badge: 'bg-tint-indigo text-indigo', border: 'border-sky/25' },
-                ];
-                const style = accents[index % accents.length]!;
+                const config = [
+                  {
+                    span: 'lg:col-span-7',
+                    image: '/images/pillar-writing.webp',
+                    delay: '0ms',
+                    previewTitle: 'Architecture Notes',
+                    previewBadge: 'Saved',
+                    previewBadgeClass: 'bg-tint-meadow text-meadow-deep',
+                    previewBody:
+                      'Structured TipTap headings, checklists, code blocks, and reliable autosave.',
+                  },
+                  {
+                    span: 'lg:col-span-5',
+                    image: '/images/pillar-organising.webp',
+                    delay: '80ms',
+                    previewTitle: 'Core Foundations',
+                    previewBadge: '12 pages',
+                    previewBadgeClass: 'bg-tint-indigo text-indigo',
+                    previewBody: '#systems · #architecture · Nested up to 10 levels.',
+                  },
+                  {
+                    span: 'lg:col-span-5',
+                    image: '/images/pillar-connecting.webp',
+                    delay: '120ms',
+                    previewTitle: '[[Database Internals]]',
+                    previewBadge: '7 backlinks',
+                    previewBadgeClass: 'bg-tint-meadow text-meadow-deep',
+                    previewBody: 'Stable UUID links survive every rename and tree move.',
+                  },
+                  {
+                    span: 'lg:col-span-7',
+                    image: '/images/pillar-discovering.webp',
+                    delay: '180ms',
+                    previewTitle: 'Local Graph & Related Pages',
+                    previewBadge: 'Depth 2',
+                    previewBadgeClass: 'bg-tint-indigo text-indigo',
+                    previewBody:
+                      'Explore 2-hop neighborhoods and explainable shared-tag suggestions.',
+                  },
+                ][index]!;
+
                 return (
                   <article
                     key={pillar.id}
-                    className={`flex flex-col justify-between rounded-2xl border ${style.border} bg-canvas p-7 transition-shadow duration-150 hover:shadow-md`}
+                    style={{ '--reveal-delay': config.delay } as React.CSSProperties}
+                    className={`group relative flex min-h-[420px] flex-col justify-between overflow-hidden rounded-3xl border border-hairline bg-ink shadow-md transition-shadow duration-300 hover:shadow-xl ${config.span}`}
                   >
-                    <div>
-                      <span
-                        className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${style.badge}`}
-                      >
-                        {pillar.title}
-                      </span>
-                      <h3 className="mt-4 text-2xl font-bold tracking-tight text-ink">
+                    <img
+                      src={config.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.03]"
+                    />
+                    <div
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'linear-gradient(180deg, rgba(14, 24, 18, 0.72) 0%, rgba(14, 24, 18, 0.25) 48%, rgba(14, 24, 18, 0.55) 100%)',
+                      }}
+                      aria-hidden="true"
+                    />
+
+                    {/* Top Typography Overlay */}
+                    <div className="relative z-10 max-w-md p-6 text-white sm:p-8">
+                      <h3 className="text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">
                         {pillar.title}
                       </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                      <p className="mt-2 text-sm leading-relaxed text-white/90 sm:text-base">
                         {pillar.summary}
                       </p>
                     </div>
 
-                    <div className="mt-6 rounded-xl border border-hairline bg-elevated p-4 text-xs text-ink-secondary">
-                      {pillar.id === 'writing' && (
-                        <div className="flex items-center justify-between">
-                          <span>TipTap rich blocks · Slash commands · Reliable autosave</span>
-                          <span className="rounded-full bg-tint-meadow px-2 py-0.5 font-medium text-meadow-deep">
-                            Saved
+                    {/* Bottom Frosted Tavlo UI Overlay */}
+                    <div className="relative z-10 p-5 sm:p-6">
+                      <div className="rounded-2xl border border-white/55 bg-elevated/92 p-4 text-ink shadow-lg backdrop-blur-md transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-ink">{config.previewTitle}</span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${config.previewBadgeClass}`}
+                          >
+                            {config.previewBadge}
                           </span>
                         </div>
-                      )}
-                      {pillar.id === 'organising' && (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <TagIcon className="h-3.5 w-3.5 text-meadow" />
-                          <span>Nested pages (up to 10 levels) · Tags · Collections</span>
-                        </div>
-                      )}
-                      {pillar.id === 'connecting' && (
-                        <div className="flex items-center gap-2">
-                          <FileTextIcon className="h-3.5 w-3.5 text-indigo" />
-                          <span>Stable UUID internal links · Automatic backlinks</span>
-                        </div>
-                      )}
-                      {pillar.id === 'discovering' && (
-                        <div className="flex items-center gap-2">
-                          <SearchIcon className="h-3.5 w-3.5 text-indigo" />
-                          <span>Interactive 1–2 hop graph · Explainable related pages</span>
-                        </div>
-                      )}
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                          {config.previewBody}
+                        </p>
+                      </div>
                     </div>
                   </article>
                 );
@@ -422,7 +627,12 @@ export function MarketingPage() {
         </section>
 
         {/* Finding & Revisions Band */}
-        <section id="discover" className="mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+        <section
+          id="discover"
+          ref={discoverReveal.ref}
+          data-visible={discoverReveal.visible}
+          className="tavlo-reveal mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24"
+        >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="rounded-2xl border border-hairline bg-elevated p-7 shadow-xs lg:col-span-7">
               <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tint-indigo text-indigo">
@@ -507,14 +717,26 @@ export function MarketingPage() {
             </div>
           </div>
 
-          {/* Sunlit Sky Footer Band */}
-          <div
-            className="relative px-4 pt-14 pb-10 text-white sm:px-8"
-            style={{
-              background: 'linear-gradient(180deg, #5BB2F7 0%, #1677D2 100%)',
-            }}
-          >
-            <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 pt-4 sm:flex-row sm:items-end">
+          {/* Full-Bleed Sunlit Sky & Leafy Branches Footer */}
+          <div className="relative overflow-hidden px-4 pt-24 pb-10 text-white sm:px-8">
+            <img
+              src="/images/footer-sky.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              aria-hidden="true"
+            />
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.35) 18%, rgba(16,58,108,0.48) 100%)',
+              }}
+              aria-hidden="true"
+            />
+
+            <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 pt-10 sm:flex-row sm:items-end">
               <div>
                 <p className="font-serif text-5xl font-semibold tracking-tight text-white sm:text-6xl">
                   Tavlo

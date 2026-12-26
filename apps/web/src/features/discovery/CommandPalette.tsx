@@ -334,7 +334,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/40 px-4 pt-12 pb-4 sm:pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-ink/35 px-4 pt-12 pb-4 backdrop-blur-[2px] sm:pt-20"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -346,7 +346,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex w-full max-w-xl flex-col overflow-hidden rounded-lg border border-hairline bg-elevated text-ink shadow-xl"
+        className="flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-hairline bg-elevated text-ink shadow-2xl"
       >
         <h2 id={titleId} className="sr-only">
           Command Palette

@@ -524,11 +524,14 @@ export function WorkspaceShellPage() {
   const saveStatusBadge = (status: SaveStatus) => {
     switch (status) {
       case 'saved':
-        return { label: 'Saved', className: 'border-hairline bg-cream text-ink-secondary' };
+        return {
+          label: 'Saved',
+          className: 'border-meadow/30 bg-tint-meadow text-meadow-deep',
+        };
       case 'unsaved':
         return { label: 'Unsaved changes', className: 'border-gold/40 bg-tint-gold text-ink' };
       case 'saving':
-        return { label: 'Saving…', className: 'border-hairline bg-surface text-ink-secondary' };
+        return { label: 'Saving…', className: 'border-sky/30 bg-tint-indigo text-indigo' };
       case 'error':
         return {
           label: 'Save failed',
@@ -911,11 +914,11 @@ export function WorkspaceShellPage() {
   );
 
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-canvas text-ink">
+    <div className="flex min-h-screen w-full overflow-x-hidden bg-elevated text-ink">
       {leftOpenDesktop ? (
         <aside
           aria-label="Workspace navigation"
-          className="hidden w-[260px] shrink-0 border-r border-hairline bg-surface lg:block"
+          className="hidden w-[264px] shrink-0 border-r border-hairline bg-cream/90 lg:block"
         >
           {sidebarContent}
         </aside>
@@ -928,11 +931,15 @@ export function WorkspaceShellPage() {
           aria-modal="true"
           aria-label="Workspace navigation drawer"
         >
-          <div className="fixed inset-0 bg-ink/35" onClick={closeLeftDrawer} aria-hidden="true" />
+          <div
+            className="fixed inset-0 bg-ink/35 backdrop-blur-[1px]"
+            onClick={closeLeftDrawer}
+            aria-hidden="true"
+          />
           <aside
             ref={leftDrawerPanelRef}
             tabIndex={-1}
-            className="relative z-10 h-full w-[270px] max-w-[85vw] border-r border-hairline bg-surface focus:outline-none"
+            className="relative z-10 h-full w-[270px] max-w-[85vw] border-r border-hairline bg-cream shadow-xl focus:outline-none"
           >
             {sidebarContent}
           </aside>
@@ -942,9 +949,9 @@ export function WorkspaceShellPage() {
       <div
         inert={leftDrawerMobile || rightDrawerMobile}
         aria-hidden={leftDrawerMobile || rightDrawerMobile || undefined}
-        className="flex min-w-0 flex-1 flex-col bg-canvas"
+        className="flex min-w-0 flex-1 flex-col bg-elevated"
       >
-        <header className="flex min-h-13 items-center justify-between gap-3 border-b border-hairline px-4 py-2 sm:px-6">
+        <header className="sticky top-0 z-20 flex min-h-13 items-center justify-between gap-3 border-b border-hairline bg-elevated/90 px-4 py-2 backdrop-blur-md sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button
               ref={leftDrawerTriggerRef}
@@ -1150,7 +1157,7 @@ export function WorkspaceShellPage() {
       {rightOpenDesktop ? (
         <aside
           aria-label="Page context"
-          className="hidden w-[320px] shrink-0 border-l border-hairline bg-surface lg:block"
+          className="hidden w-[332px] shrink-0 border-l border-hairline bg-canvas/95 lg:block"
         >
           {contextPanelContent}
         </aside>
@@ -1163,11 +1170,15 @@ export function WorkspaceShellPage() {
           aria-modal="true"
           aria-label="Page context drawer"
         >
-          <div className="fixed inset-0 bg-ink/35" onClick={closeRightDrawer} aria-hidden="true" />
+          <div
+            className="fixed inset-0 bg-ink/35 backdrop-blur-[1px]"
+            onClick={closeRightDrawer}
+            aria-hidden="true"
+          />
           <aside
             ref={rightDrawerPanelRef}
             tabIndex={-1}
-            className="relative z-10 flex h-full w-[300px] max-w-[85vw] flex-col border-l border-hairline bg-surface focus:outline-none"
+            className="relative z-10 flex h-full w-[308px] max-w-[85vw] flex-col border-l border-hairline bg-canvas shadow-xl focus:outline-none"
           >
             <div className="flex justify-start border-b border-hairline px-3 py-2">
               <button

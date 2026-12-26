@@ -110,7 +110,7 @@ export function RelatedPagesSection({
             return (
               <li
                 key={item.pageId}
-                className="space-y-2 rounded-md border border-hairline bg-canvas p-2.5"
+                className="space-y-2 rounded-xl border border-hairline bg-elevated p-3 shadow-2xs transition-colors hover:border-border-strong"
               >
                 <p className="break-words text-xs font-medium text-ink">{title}</p>
 

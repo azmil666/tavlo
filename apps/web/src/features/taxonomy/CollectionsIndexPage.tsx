@@ -71,7 +71,7 @@ export function CollectionsIndexPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-canvas text-ink">
-      <header className="border-b border-hairline bg-surface px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-hairline bg-elevated/90 px-4 py-4 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
@@ -87,7 +87,7 @@ export function CollectionsIndexPage() {
             </Button>
             <Link
               to="/app"
-              className="inline-flex min-h-9 items-center rounded-md border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
+              className="inline-flex min-h-9 items-center rounded-xl border border-hairline bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
             >
               Back to workspace
             </Link>
@@ -124,7 +124,7 @@ export function CollectionsIndexPage() {
             }
           />
         ) : (
-          <ul className="divide-y divide-hairline rounded-lg border border-hairline bg-elevated">
+          <ul className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-elevated shadow-xs">
             {collections.map((col) => (
               <li key={col.id} className="p-4 transition-colors hover:bg-surface/60">
                 <Link

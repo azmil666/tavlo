@@ -124,6 +124,69 @@ html {
   animation: tavlo-drift 7.5s ease-in-out 1.2s infinite;
 }
 
+@keyframes tavlo-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tavlo-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.tavlo-panel-enter {
+  animation: tavlo-panel-in 180ms var(--ease-out) both;
+}
+
+.tavlo-popover-enter {
+  animation: tavlo-popover-in 130ms var(--ease-out) both;
+}
+
+.tavlo-graph-backdrop {
+  background-color: #f3f7fb;
+  background-image: radial-gradient(#c3d3c9 1.1px, transparent 1.1px);
+  background-size: 20px 20px;
+}
+
+.tavlo-reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 520ms var(--ease-out) var(--reveal-delay, 0ms),
+    transform 520ms var(--ease-out) var(--reveal-delay, 0ms);
+}
+
+.tavlo-reveal[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tavlo-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+[data-motion='paused'] .tavlo-reveal {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 /* Modern TipTap / ProseMirror Typography */
 .tavlo-editor .ProseMirror {
   outline: none;

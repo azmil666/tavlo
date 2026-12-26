@@ -68,8 +68,10 @@ function ToolbarButton({ label, shortLabel, active, disabled, onClick }: Toolbar
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className={`inline-flex h-8 min-w-8 items-center justify-center rounded px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo disabled:opacity-40 ${
-        active ? 'bg-tint-indigo text-indigo' : 'text-ink-secondary hover:bg-surface hover:text-ink'
+      className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-indigo disabled:opacity-40 ${
+        active
+          ? 'bg-tint-indigo text-indigo shadow-2xs'
+          : 'text-ink-secondary hover:bg-elevated hover:text-ink'
       }`}
     >
       <span aria-hidden="true">{shortLabel}</span>
@@ -327,7 +329,7 @@ export function RichTextEditor({
         <div
           role="toolbar"
           aria-label="Formatting options"
-          className="flex flex-wrap items-center gap-1 border-y border-hairline bg-canvas py-1.5"
+          className="flex flex-wrap items-center gap-1 rounded-xl border border-hairline bg-canvas/90 px-2 py-1.5 shadow-2xs"
         >
           <ToolbarButton
             label="H1 Heading 1"

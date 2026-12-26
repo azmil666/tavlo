@@ -165,7 +165,7 @@ export function GraphExplorerPage() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-canvas text-ink">
-      <header className="border-b border-hairline bg-surface px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-hairline bg-elevated/90 px-4 py-3 backdrop-blur-md sm:px-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-secondary">
@@ -184,7 +184,7 @@ export function GraphExplorerPage() {
                   onChange={(e) => {
                     if (e.target.value) handleSetCenter(e.target.value);
                   }}
-                  className="max-w-[200px] rounded-md border border-hairline bg-canvas px-2.5 py-1.5 text-xs text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+                  className="max-w-[200px] rounded-xl border border-hairline bg-canvas px-3 py-1.5 text-xs text-ink focus-visible:outline-2 focus-visible:outline-indigo"
                 >
                   {centerMissing && requestedCenterId ? (
                     <option value={requestedCenterId}>Unavailable page</option>
@@ -200,7 +200,7 @@ export function GraphExplorerPage() {
 
             <Link
               to={backHref}
-              className="inline-flex min-h-9 items-center rounded-md border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
+              className="inline-flex min-h-9 items-center rounded-xl border border-hairline bg-canvas px-3.5 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-indigo"
             >
               {activeCenterId && !centerMissing ? 'Back to page' : 'Back to workspace'}
             </Link>
@@ -244,7 +244,7 @@ export function GraphExplorerPage() {
         ) : (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
             <section aria-label="Interactive graph view" className="min-w-0 space-y-3">
-              <div className="rounded-lg border border-hairline bg-surface p-4">
+              <div className="rounded-2xl border border-hairline bg-elevated p-4 shadow-xs">
                 <Suspense
                   fallback={
                     <div style={{ height: '480px' }}>

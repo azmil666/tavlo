@@ -58,13 +58,22 @@ export function RegisterPage() {
   };
 
   return (
-    <div
-      className="flex min-h-screen flex-col justify-center px-4 py-12 text-ink"
-      style={{
-        background: 'linear-gradient(180deg, #E5F1FC 0%, #F7F8F5 42%, #EFF4F0 100%)',
-      }}
-    >
-      <main className="mx-auto w-full max-w-md rounded-2xl border border-hairline bg-elevated p-6 shadow-lg sm:p-8">
+    <div className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-canvas px-4 py-12 text-ink">
+      <img
+        src="/images/hero-workspace.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-[2px]"
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(229,241,252,0.75) 0%, rgba(247,248,245,0.92) 60%, rgba(239,244,240,0.95) 100%)',
+        }}
+        aria-hidden="true"
+      />
+      <main className="relative z-10 mx-auto w-full max-w-md rounded-3xl border border-hairline bg-elevated/95 p-6 shadow-xl backdrop-blur-md sm:p-8">
         <div className="border-b border-hairline pb-4">
           <Link
             to="/"
