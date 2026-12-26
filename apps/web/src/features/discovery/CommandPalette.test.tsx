@@ -271,4 +271,58 @@ describe('CommandPalette', () => {
     addSpy.mockRestore();
     removeSpy.mockRestore();
   });
+
+  it('traps Tab/Shift+Tab focus, dismisses on backdrop click, and handles Enter on empty or pending results safely', async () => {
+    vi.useFakeTimers();
+
+    mockSearchPages
+      .mockResolvedValueOnce(makeResponse([{ id: 'p1', title: 'Initial Item' }]))
+      .mockResolvedValueOnce(makeResponse([]))
+      .mockResolvedValueOnce(makeResponse([]));
+
+    renderPaletteApp();
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+      await Promise.resolve();
+    });
+
+    const input = screen.getByRole('combobox', { name: 'Search workspace pages' });
+    const fullSearchLink = screen.getByRole('link', { name: /Open full search/ });
+
+    // Typing a query and pressing Enter before debounce flushes the search instead of opening stale Initial Item
+    fireEvent.change(input, { target: { value: 'missing' } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('Navigated Page')).not.toBeInTheDocument();
+    expect(mockSearchPages).toHaveBeenLastCalledWith(
+      { q: 'missing', limit: 8 },
+      expect.any(AbortSignal),
+    );
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(input).not.toHaveAttribute('aria-controls');
+
+    // Pressing Enter with 0 results does nothing
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Shift+Tab from first focusable element wraps to last focusable element (Open full search link)
+    input.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(fullSearchLink);
+
+    // Tab from last focusable element wraps back to first focusable element (input)
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(input);
+
+    // Backdrop mouseDown closes the dialog
+    const dialog = screen.getByRole('dialog');
+    const backdrop = dialog.parentElement as HTMLElement;
+    fireEvent.mouseDown(backdrop);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

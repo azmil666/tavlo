@@ -115,6 +115,21 @@ describe('Discovery Integration (PostgreSQL Full-Text Search)', () => {
     expect(res.body.results[0].snippet).toContain('nested');
     expect(res.body.results[0].snippet).not.toContain('\u0001');
     expect(res.body.results[0].snippet).not.toContain('\u0002');
+
+    // Phrase and negation operators via websearch_to_tsquery
+    const phraseRes = await agent
+      .get('/api/v1/search')
+      .query({ q: '"database queries"' })
+      .expect(200);
+    expect(phraseRes.body.total).toBe(1);
+    expect(phraseRes.body.results[0].id).toBe(bodyMatch.id);
+
+    const negatedRes = await agent
+      .get('/api/v1/search')
+      .query({ q: 'run -benchmarks' })
+      .expect(200);
+    expect(negatedRes.body.total).toBe(1);
+    expect(negatedRes.body.results[0].id).toBe(titleMatch.id);
   });
 
   it('filters by tagId, collectionId, and combined tagId + collectionId', async () => {

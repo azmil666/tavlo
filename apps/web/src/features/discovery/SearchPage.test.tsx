@@ -244,4 +244,45 @@ describe('SearchPage', () => {
       await screen.findByRole('heading', { name: 'No pages match the selected filters.' }),
     ).toBeInTheDocument();
   });
+
+  it('flushes a pending debounced query immediately when a filter changes', async () => {
+    vi.useFakeTimers();
+    mockSearchPages
+      .mockResolvedValueOnce(makeResponse([{ id: 'p0', title: 'Initial' }]))
+      .mockResolvedValueOnce(makeResponse([{ id: 'p1', title: 'Flushed Result' }]));
+
+    render(
+      <MemoryRouter initialEntries={['/app/search']}>
+        <Routes>
+          <Route path="/app/search" element={<SearchPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const input = screen.getByLabelText('Search pages');
+    fireEvent.change(input, { target: { value: 'pending' } });
+
+    // Change tag filter before the 300ms debounce fires
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText('Filter by tag'), { target: { value: 't1' } });
+      await Promise.resolve();
+    });
+
+    expect(mockSearchPages).toHaveBeenCalledTimes(2);
+    expect(mockSearchPages).toHaveBeenLastCalledWith(
+      { q: 'pending', tagId: 't1', collectionId: undefined, limit: 20, offset: 0 },
+      expect.any(AbortSignal),
+    );
+
+    // Advancing past 300ms must not trigger a duplicate search
+    await act(async () => {
+      vi.advanceTimersByTime(350);
+      await Promise.resolve();
+    });
+    expect(mockSearchPages).toHaveBeenCalledTimes(2);
+  });
 });

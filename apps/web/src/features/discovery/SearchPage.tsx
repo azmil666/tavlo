@@ -29,6 +29,8 @@ export function SearchPage() {
   const urlOffset = parseOffsetParam(searchParams.get('offset'));
 
   const [inputValue, setInputValue] = useState(urlQ);
+  const inputValueRef = useRef(inputValue);
+  inputValueRef.current = inputValue;
   const lastUrlQRef = useRef(urlQ);
 
   const [tags, setTags] = useState<TagDto[]>([]);
@@ -55,7 +57,7 @@ export function SearchPage() {
       options: { replace?: boolean } = {},
     ) => {
       const params = new URLSearchParams();
-      const qVal = (next.q ?? urlQ).trim();
+      const qVal = (next.q ?? inputValueRef.current).trim();
       const tagVal = (next.tagId ?? urlTagId).trim();
       const colVal = (next.collectionId ?? urlCollectionId).trim();
       const offsetVal = next.offset ?? urlOffset;
@@ -68,7 +70,7 @@ export function SearchPage() {
       lastUrlQRef.current = qVal;
       setSearchParams(params, { replace: options.replace ?? false });
     },
-    [setSearchParams, urlCollectionId, urlOffset, urlQ, urlTagId],
+    [setSearchParams, urlCollectionId, urlOffset, urlTagId],
   );
 
   // Debounce query input -> URL param sync

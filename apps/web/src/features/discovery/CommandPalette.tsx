@@ -62,6 +62,8 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
 
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const openRef = useRef(open);
+  openRef.current = open;
 
   const openPalette = useCallback(() => {
     setOpen(true);
@@ -83,7 +85,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (!open && isEditableTarget(event.target)) {
+      if (!openRef.current && isEditableTarget(event.target)) {
         return;
       }
 
@@ -95,7 +97,7 @@ export function CommandPaletteProvider({ children }: { children: ReactNode }) {
     return () => {
       document.removeEventListener('keydown', handleGlobalKeyDown);
     };
-  }, [open]);
+  }, []);
 
   return (
     <CommandPaletteContext.Provider value={{ open, openPalette, closePalette }}>
@@ -295,6 +297,12 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     }
 
     if (event.key === 'Enter') {
+      const trimmed = query.trim();
+      if (trimmed !== debouncedQuery) {
+        event.preventDefault();
+        setDebouncedQuery(trimmed);
+        return;
+      }
       const selected = results[activeIndex];
       if (selected) {
         event.preventDefault();
@@ -307,7 +315,9 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
     return null;
   }
 
-  const activeOptionId = results[activeIndex] ? `${optionPrefix}-${activeIndex}` : undefined;
+  const hasListbox = !loading && !error && results.length > 0;
+  const activeOptionId =
+    hasListbox && results[activeIndex] ? `${optionPrefix}-${activeIndex}` : undefined;
   const fullSearchPath = debouncedQuery
     ? `/app/search?q=${encodeURIComponent(debouncedQuery)}`
     : '/app/search';
@@ -349,8 +359,8 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
             type="search"
             role="combobox"
             aria-label="Search workspace pages"
-            aria-expanded="true"
-            aria-controls={listboxId}
+            aria-expanded={hasListbox}
+            aria-controls={hasListbox ? listboxId : undefined}
             aria-activedescendant={activeOptionId}
             aria-autocomplete="list"
             value={query}
