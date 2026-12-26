@@ -60,7 +60,6 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     ).toBeVisible();
 
     // Wait past 1000ms debounce for autosave
-    await page.waitForTimeout(1200);
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });
@@ -112,7 +111,6 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
       editor.locator('button[data-internal-link="true"]', { hasText: 'Renamed Target' }),
     ).toHaveCount(0);
 
-    await page.waitForTimeout(1200);
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });
@@ -214,7 +212,6 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Link [[Hub');
     await page.getByRole('listbox', { name: 'Link to page' }).getByRole('option').first().click();
-    await page.waitForTimeout(1200);
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });

@@ -64,8 +64,7 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
     await page.getByRole('button', { name: /Code block/ }).click();
     await page.keyboard.type('const tavlo = true;');
 
-    // 7. Wait past 1000ms debounce and confirm Saved indicator
-    await page.waitForTimeout(1200);
+    // 7. Wait for visible Saved indicator (auto-waits past 1000ms debounce)
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });

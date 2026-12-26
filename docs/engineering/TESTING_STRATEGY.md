@@ -19,7 +19,7 @@
 | :--- | :--- |
 | **Domain / Pure Unit** | TipTap JSON -> `contentText` extractor; `internalLink` extractor; tree cycle detector; related-page scoring & reason generator; DTO validators. |
 | **API Integration** | Auth register/login/logout/me; `401` on unauthenticated calls; IDOR cross-user `404`/`403` isolation; `409` autosave version conflict; FTS ranking & deleted-page exclusion; backlink sync; revision throttled create & restore. |
-| **Playwright E2E** | 1. Register -> starter workspace -> reload persists session -> logout.<br>2. Create nested pages -> rename -> move -> delete -> restore from Trash.<br>3. Write formatted blocks -> autosave -> reload verifies persistence.<br>4. Insert `[[` link -> create target page -> rename target -> verify backlink.<br>5. Open Local Graph -> toggle 1/2 hops -> navigate.<br>6. Tag & collect pages -> `Cmd+K` search -> open result.<br>7. Edit -> create revision -> edit -> restore revision. |
+| **Playwright E2E** | 1. Register -> starter workspace -> reload persists session -> logout (`phase03.auth.spec.ts`).<br>2. Create nested pages -> rename -> move -> delete -> restore from Trash (`phase04.pages.spec.ts`).<br>3. Write formatted blocks -> autosave (`Saved` banner status) -> reload verifies persistence (`phase05.editor.spec.ts`).<br>4. Insert `[[` link -> create target page -> rename target -> verify backlink (`phase06.linking.spec.ts`).<br>5. Open Local Graph -> toggle 1/2 hops -> navigate (`phase07.graph.spec.ts`).<br>6. Tag & collect pages -> browse tag/collection -> `Cmd+K` search -> open result (`phase12.journey6.spec.ts`, plus `phase08`/`phase09`).<br>7. Edit -> create revision -> edit -> restore revision (`phase11.revisions.spec.ts`). |
 
 ---
 

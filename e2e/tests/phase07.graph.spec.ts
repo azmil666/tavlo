@@ -51,7 +51,6 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await expect(
       editor.locator('button[data-internal-link="true"]', { hasText: 'Graph Leaf Two' }),
     ).toBeVisible();
-    await page.waitForTimeout(1200);
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });
@@ -68,7 +67,6 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await page.keyboard.press('Enter');
     await page.keyboard.type('Explore [[Graph Hub');
     await page.getByRole('listbox', { name: 'Link to page' }).getByRole('option').first().click();
-    await page.waitForTimeout(1200);
     await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
       timeout: 6000,
     });
