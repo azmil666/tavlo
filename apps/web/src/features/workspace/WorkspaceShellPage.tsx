@@ -28,6 +28,7 @@ import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
 import { useOptionalCommandPalette } from '../discovery/CommandPalette';
+import { RelatedPagesSection } from '../discovery/RelatedPagesSection';
 import type { LinkablePageItem, ResolvedLinkStatus } from '../editor/internalLinkUtils';
 import { RichTextEditor } from '../editor/RichTextEditor';
 import { usePageAutosave, type SaveStatus } from '../editor/usePageAutosave';
@@ -117,6 +118,7 @@ export function WorkspaceShellPage() {
   const [pageTags, setPageTags] = useState<Array<{ id: string; name: string }>>([]);
   const [pageCollections, setPageCollections] = useState<Array<{ id: string; name: string }>>([]);
   const [sidebarTagsOpen, setSidebarTagsOpen] = useState(false);
+  const [relatedRefreshToken, setRelatedRefreshToken] = useState(0);
 
   const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
 
@@ -171,6 +173,7 @@ export function WorkspaceShellPage() {
       setTreePages((prev) => updateNodeTitleInTree(prev, savedPage.id, savedPage.title));
       void loadBacklinks(savedPage.id);
       void loadGraph(savedPage.id, graphDepth);
+      setRelatedRefreshToken((n) => n + 1);
     },
   });
 
@@ -768,12 +771,12 @@ export function WorkspaceShellPage() {
         )}
       </section>
 
-      <section aria-label="Related pages" className="space-y-2">
-        <h3 className="text-xs font-semibold text-ink">Related Pages</h3>
-        <div className="rounded-md border border-hairline bg-canvas p-3 text-xs leading-relaxed text-ink-secondary">
-          Rule-based suggestions with clear explanations will appear here as your workspace grows.
-        </div>
-      </section>
+      <RelatedPagesSection
+        pageId={pageId}
+        isOpen={rightOpenDesktop || rightDrawerMobile}
+        onOpenPage={handleSelectPage}
+        refreshToken={relatedRefreshToken}
+      />
 
       <section aria-label="Page information" className="space-y-2">
         <h3 className="text-xs font-semibold text-ink">Page Information</h3>
@@ -966,10 +969,16 @@ export function WorkspaceShellPage() {
                     availableCollections={availableCollections}
                     loading={pageLoading}
                     onPageTagsChange={(targetId, nextTags) => {
-                      if (targetId === activePage.id) setPageTags(nextTags);
+                      if (targetId === activePage.id) {
+                        setPageTags(nextTags);
+                        setRelatedRefreshToken((n) => n + 1);
+                      }
                     }}
                     onPageCollectionsChange={(targetId, nextCollections) => {
-                      if (targetId === activePage.id) setPageCollections(nextCollections);
+                      if (targetId === activePage.id) {
+                        setPageCollections(nextCollections);
+                        setRelatedRefreshToken((n) => n + 1);
+                      }
                     }}
                     onRefreshTaxonomy={loadTaxonomy}
                   />

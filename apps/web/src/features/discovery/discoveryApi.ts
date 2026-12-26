@@ -1,4 +1,4 @@
-import type { SearchResponse } from '@tavlo/shared';
+import type { RelatedPagesResponse, SearchResponse } from '@tavlo/shared';
 import { apiRequest } from '../../lib/api';
 
 export interface SearchPagesParams {
@@ -42,4 +42,17 @@ export function searchPages(
   const path = qs ? `/api/v1/search?${qs}` : '/api/v1/search';
 
   return apiRequest<SearchResponse>(path, signal ? { signal } : {});
+}
+
+export function fetchRelatedPages(
+  pageId: string,
+  limit = 6,
+  signal?: AbortSignal,
+): Promise<RelatedPagesResponse> {
+  const query = new URLSearchParams();
+  query.set('limit', String(limit));
+  return apiRequest<RelatedPagesResponse>(
+    `/api/v1/pages/${pageId}/related?${query.toString()}`,
+    signal ? { signal } : {},
+  );
 }

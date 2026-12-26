@@ -74,7 +74,7 @@
   - Empty or whitespace-only `q` returns recently updated active pages (`rank: 0`, `snippet: ""`) without invoking `websearch_to_tsquery`.
   - Non-empty `q` ranks via `ts_rank_cd` and generates `\u0001...\u0002` delimited snippets via `ts_headline` after CTE pagination.
   - Returns `400 VALIDATION_ERROR` for invalid UUIDs or out-of-range pagination; `404 NOT_FOUND` if `tagId` or `collectionId` does not exist in the authenticated workspace.
-- `GET /api/v1/pages/:id/related?limit=6` -> `200 { suggestions: [{ pageId, title, score, reasons: string[] }] }`
+- `GET /api/v1/pages/:id/related?limit=6` -> `200 { suggestions: [{ pageId, title, score, reasons: string[] }] }` (`limit` `1..20`, `score >= 2`, sorted by `score DESC, signalCount DESC, updatedAt DESC, pageId ASC`; `404` if `:id` is missing, trashed, or outside the workspace).
 
 ### Revisions (`/api/v1/pages/:id/revisions`)
 - `GET /api/v1/pages/:id/revisions` -> `200 { revisions: [{ id, title, reason, createdAt }] }`

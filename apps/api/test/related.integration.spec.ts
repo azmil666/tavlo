@@ -261,4 +261,68 @@ describe('Related Pages Integration (PostgreSQL)', () => {
     expect(byId.get(candBridge.id)?.reasons).toEqual(['Connected via Bridge Hub']);
     expect(byId.get(candLexicalStrong.id)?.reasons).toEqual(['Similar topic keywords']);
   });
+
+  it('supports reverse-direction 2-hop bridges, excludes body-only weak lexical matches, and caps results at limit', async () => {
+    const { agent } = await registerAgent('rel-edge@tavlo.local');
+
+    const currentP = await createPage(agent, 'Quantum Computing', [
+      paragraph('Introductory quantum notes.'),
+    ]);
+
+    // Reverse 2-hop bridge: candReverse -> bridgeReverse -> currentP
+    const bridgeReverse = await createPage(agent, 'Reverse Bridge', [
+      linkParagraph(currentP.id, currentP.title),
+    ]);
+    const candReverse = await createPage(agent, 'Reverse Two-Hop Candidate', [
+      linkParagraph(bridgeReverse.id, bridgeReverse.title),
+    ]);
+
+    // Body-only weak lexical match (+1) without other signals must be excluded by threshold 2
+    const weakLexicalOnly = await createPage(agent, 'Unrelated Grocery List', [
+      paragraph(
+        'Buy apples, bread, milk, cheese, coffee, and a book mentioning quantum physics in passing.',
+      ),
+    ]);
+
+    // Create 6 additional tagged candidates to test limit=6 truncation (with candReverse = 7+ total)
+    const tagId = (
+      await agent.post('/api/v1/tags').set(CSRF_HEADERS).send({ name: 'Physics' }).expect(201)
+    ).body.tag.id as string;
+
+    await agent
+      .put(`/api/v1/pages/${currentP.id}/tags`)
+      .set(CSRF_HEADERS)
+      .send({ tagIds: [tagId] })
+      .expect(200);
+
+    for (let i = 1; i <= 6; i += 1) {
+      const extra = await createPage(agent, `Physics Note ${i}`);
+      await agent
+        .put(`/api/v1/pages/${extra.id}/tags`)
+        .set(CSRF_HEADERS)
+        .send({ tagIds: [tagId] })
+        .expect(200);
+    }
+
+    const res = await agent.get(`/api/v1/pages/${currentP.id}/related?limit=6`).expect(200);
+    const suggestions = res.body.suggestions as Array<{
+      pageId: string;
+      score: number;
+      reasons: string[];
+    }>;
+
+    expect(suggestions).toHaveLength(6);
+    const ids = suggestions.map((s) => s.pageId);
+    expect(ids).not.toContain(weakLexicalOnly.id);
+
+    const fullRes = await agent.get(`/api/v1/pages/${currentP.id}/related?limit=20`).expect(200);
+    const fullSuggestions = fullRes.body.suggestions as Array<{
+      pageId: string;
+      score: number;
+      reasons: string[];
+    }>;
+    expect(fullSuggestions.some((s) => s.pageId === weakLexicalOnly.id)).toBe(false);
+    const revEntry = fullSuggestions.find((s) => s.pageId === candReverse.id);
+    expect(revEntry?.reasons).toEqual(['Connected via Reverse Bridge']);
+  });
 });
