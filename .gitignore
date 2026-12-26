@@ -7,4 +7,17 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+
+# macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
