@@ -44,7 +44,7 @@ export function ConnectionsList({
 
   if (loading) {
     return (
-      <div className="space-y-2" aria-label="Loading connections list">
+      <div role="status" className="space-y-2" aria-label="Loading connections list">
         <Skeleton className="h-9 w-full" />
         <Skeleton className="h-9 w-full" />
       </div>

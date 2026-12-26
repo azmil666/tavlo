@@ -6,10 +6,10 @@ import type {
   PageTreeNodeDto,
   TagDto,
 } from '@tavlo/shared';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
-import { Dialog } from '../../components/ui/Dialog';
+import { Dialog, getFocusableElements } from '../../components/ui/Dialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import {
   FileTextIcon,
@@ -92,6 +92,101 @@ export function WorkspaceShellPage() {
   const [rightOpenDesktop, setRightOpenDesktop] = useState(true);
   const [leftDrawerMobile, setLeftDrawerMobile] = useState(false);
   const [rightDrawerMobile, setRightDrawerMobile] = useState(false);
+  const leftDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const rightDrawerTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const leftDrawerCloseRef = useRef<HTMLButtonElement | null>(null);
+  const rightDrawerCloseRef = useRef<HTMLButtonElement | null>(null);
+  const leftDrawerPanelRef = useRef<HTMLElement | null>(null);
+  const rightDrawerPanelRef = useRef<HTMLElement | null>(null);
+
+  const openLeftDrawer = useCallback(() => {
+    setRightDrawerMobile(false);
+    setLeftDrawerMobile(true);
+  }, []);
+
+  const openRightDrawer = useCallback(() => {
+    setLeftDrawerMobile(false);
+    setRightDrawerMobile(true);
+  }, []);
+
+  const closeLeftDrawer = useCallback(() => {
+    setLeftDrawerMobile(false);
+    requestAnimationFrame(() => leftDrawerTriggerRef.current?.focus());
+  }, []);
+
+  const closeRightDrawer = useCallback(() => {
+    setRightDrawerMobile(false);
+    requestAnimationFrame(() => rightDrawerTriggerRef.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    if (!leftDrawerMobile) return;
+    if (leftDrawerCloseRef.current) {
+      leftDrawerCloseRef.current.focus();
+      return;
+    }
+    const panel = leftDrawerPanelRef.current;
+    if (panel) {
+      const focusables = getFocusableElements(panel);
+      (focusables[0] ?? panel).focus();
+    }
+  }, [leftDrawerMobile]);
+
+  useEffect(() => {
+    if (!rightDrawerMobile) return;
+    if (rightDrawerCloseRef.current) {
+      rightDrawerCloseRef.current.focus();
+      return;
+    }
+    const panel = rightDrawerPanelRef.current;
+    if (panel) {
+      const focusables = getFocusableElements(panel);
+      (focusables[0] ?? panel).focus();
+    }
+  }, [rightDrawerMobile]);
+
+  useEffect(() => {
+    if (!leftDrawerMobile && !rightDrawerMobile) return;
+    const activePanel = leftDrawerMobile ? leftDrawerPanelRef.current : rightDrawerPanelRef.current;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (leftDrawerMobile) closeLeftDrawer();
+        if (rightDrawerMobile) closeRightDrawer();
+        return;
+      }
+
+      if (event.key === 'Tab' && activePanel) {
+        const focusables = getFocusableElements(activePanel);
+        if (focusables.length === 0) {
+          event.preventDefault();
+          activePanel.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+
+        const current = document.activeElement as HTMLElement | null;
+        if (!current || !activePanel.contains(current)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+          return;
+        }
+
+        if (event.shiftKey && current === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && current === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [closeLeftDrawer, closeRightDrawer, leftDrawerMobile, rightDrawerMobile]);
 
   const [treePages, setTreePages] = useState<PageTreeNodeDto[]>([]);
   const [trashedPages, setTrashedPages] = useState<LinkablePageItem[]>([]);
@@ -503,10 +598,11 @@ export function WorkspaceShellPage() {
             </div>
           </div>
           <button
+            ref={leftDrawerCloseRef}
             type="button"
-            onClick={() => setLeftDrawerMobile(false)}
+            onClick={closeLeftDrawer}
             aria-label="Close navigation sidebar"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-secondary hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo lg:hidden"
           >
             <XIcon className="h-4 w-4" />
           </button>
@@ -690,7 +786,7 @@ export function WorkspaceShellPage() {
             Select a page to see incoming links from other notes.
           </div>
         ) : backlinksLoading ? (
-          <div className="space-y-2" aria-label="Loading backlinks">
+          <div role="status" className="space-y-2" aria-label="Loading backlinks">
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
@@ -836,23 +932,28 @@ export function WorkspaceShellPage() {
           aria-modal="true"
           aria-label="Workspace navigation drawer"
         >
-          <div
-            className="fixed inset-0 bg-ink/35"
-            onClick={() => setLeftDrawerMobile(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 h-full w-[270px] max-w-[85vw] border-r border-hairline bg-surface">
+          <div className="fixed inset-0 bg-ink/35" onClick={closeLeftDrawer} aria-hidden="true" />
+          <aside
+            ref={leftDrawerPanelRef}
+            tabIndex={-1}
+            className="relative z-10 h-full w-[270px] max-w-[85vw] border-r border-hairline bg-surface focus:outline-none"
+          >
             {sidebarContent}
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col bg-canvas">
+      <div
+        inert={leftDrawerMobile || rightDrawerMobile}
+        aria-hidden={leftDrawerMobile || rightDrawerMobile || undefined}
+        className="flex min-w-0 flex-1 flex-col bg-canvas"
+      >
         <header className="flex min-h-13 items-center justify-between gap-3 border-b border-hairline px-4 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             <button
+              ref={leftDrawerTriggerRef}
               type="button"
-              onClick={() => setLeftDrawerMobile(true)}
+              onClick={openLeftDrawer}
               aria-label="Open navigation sidebar"
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo lg:hidden"
             >
@@ -896,8 +997,9 @@ export function WorkspaceShellPage() {
             ) : null}
 
             <button
+              ref={rightDrawerTriggerRef}
               type="button"
-              onClick={() => setRightDrawerMobile(true)}
+              onClick={openRightDrawer}
               aria-label="Open page context panel"
               className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo lg:hidden"
             >
@@ -949,7 +1051,8 @@ export function WorkspaceShellPage() {
             ) : null}
 
             {pageLoading ? (
-              <div className="space-y-4">
+              <div role="status" aria-label="Loading page" className="space-y-4">
+                <h1 className="sr-only">Loading page</h1>
                 <Skeleton className="h-9 w-2/3" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-5/6" />
@@ -1064,13 +1167,24 @@ export function WorkspaceShellPage() {
           aria-modal="true"
           aria-label="Page context drawer"
         >
-          <div
-            className="fixed inset-0 bg-ink/35"
-            onClick={() => setRightDrawerMobile(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 h-full w-[300px] max-w-[85vw] border-l border-hairline bg-surface">
-            {contextPanelContent}
+          <div className="fixed inset-0 bg-ink/35" onClick={closeRightDrawer} aria-hidden="true" />
+          <aside
+            ref={rightDrawerPanelRef}
+            tabIndex={-1}
+            className="relative z-10 flex h-full w-[300px] max-w-[85vw] flex-col border-l border-hairline bg-surface focus:outline-none"
+          >
+            <div className="flex justify-start border-b border-hairline px-3 py-2">
+              <button
+                ref={rightDrawerCloseRef}
+                type="button"
+                onClick={closeRightDrawer}
+                aria-label="Close page context panel"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary hover:bg-canvas hover:text-ink focus-visible:outline-2 focus-visible:outline-indigo"
+              >
+                <XIcon className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto">{contextPanelContent}</div>
           </aside>
         </div>
       ) : null}

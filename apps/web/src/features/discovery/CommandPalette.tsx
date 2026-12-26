@@ -399,7 +399,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
 
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {loading ? (
-            <div className="space-y-2 p-1" aria-label="Loading search results">
+            <div role="status" className="space-y-2 p-1" aria-label="Loading search results">
               <Skeleton className="h-14 w-full" />
               <Skeleton className="h-14 w-full" />
               <Skeleton className="h-14 w-full" />

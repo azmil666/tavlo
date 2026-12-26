@@ -212,7 +212,7 @@ export function GraphExplorerPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {treeLoading && !requestedCenterId ? (
-          <div className="space-y-4" aria-label="Loading graph explorer">
+          <div role="status" className="space-y-4" aria-label="Loading graph explorer">
             <Skeleton className="h-[420px] w-full" />
           </div>
         ) : !activeCenterId ? (

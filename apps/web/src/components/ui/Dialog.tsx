@@ -9,7 +9,7 @@ export interface DialogProps {
   children: ReactNode;
 }
 
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
+export function getFocusableElements(container: HTMLElement): HTMLElement[] {
   const selector = [
     'a[href]',
     'button:not([disabled])',

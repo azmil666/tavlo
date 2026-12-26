@@ -178,7 +178,7 @@ export function CollectionDetailPage() {
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
         {loading ? (
-          <div className="space-y-3" aria-label="Loading collection">
+          <div role="status" className="space-y-3" aria-label="Loading collection">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
           </div>

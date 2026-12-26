@@ -27,7 +27,9 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
 
     const editor = page.locator('.ProseMirror');
     await editor.click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // 2. Write a heading
     await page.getByRole('button', { name: /Heading 1/ }).click();
@@ -64,7 +66,9 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
 
     // 7. Wait past 1000ms debounce and confirm Saved indicator
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     const axeResults = await new AxeBuilder({ page }).analyze();
     expect(axeResults.violations).toEqual([]);
@@ -135,13 +139,15 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
 
     await page.keyboard.type('First draft ');
     await page.keyboard.press('Control+s');
-    await expect(page.getByRole('status')).toHaveText('Saving…');
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saving…');
 
     // Type additional text while first save is in-flight
     await page.keyboard.type('plus in-flight edit');
     releaseFirstSave();
 
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
     expect(patchCount).toBe(2);
     await expect(editor).toContainText('First draft plus in-flight edit');
 
@@ -165,7 +171,9 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
     await page.keyboard.type(' — retry text');
     await expect(page.getByText('Save failed — Retry')).toBeVisible({ timeout: 5000 });
     await page.getByRole('button', { name: 'Retry' }).click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 5000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 5000,
+    });
     await expect(editor).toContainText('retry text');
 
     await page.unroute('**/api/v1/pages/*');
@@ -195,7 +203,7 @@ test.describe('Phase 05 — Rich-Text Editor & Reliable Autosave E2E', () => {
     await expect(conflictDialog).toBeVisible();
     await conflictDialog.getByRole('button', { name: 'Discard local & reload' }).click();
     await expect(conflictDialog).toBeHidden();
-    await expect(page.getByRole('status')).toHaveText('Saved');
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved');
     await expect(editor).not.toContainText('conflict buffer');
   });
 

@@ -171,7 +171,7 @@ export function SidebarPageTree({
 
   if (loading) {
     return (
-      <div className="space-y-2" aria-label="Loading pages">
+      <div role="status" className="space-y-2" aria-label="Loading pages">
         <Skeleton className="h-7 w-full" />
         <Skeleton className="h-7 w-5/6" />
         <Skeleton className="h-7 w-4/5" />

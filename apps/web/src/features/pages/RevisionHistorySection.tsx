@@ -314,7 +314,7 @@ export function RevisionHistorySection({
           Select a page to view revision history.
         </div>
       ) : listLoading ? (
-        <div className="space-y-2" aria-label="Loading revision history">
+        <div role="status" className="space-y-2" aria-label="Loading revision history">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
         </div>
@@ -390,7 +390,7 @@ export function RevisionHistorySection({
           </div>
 
           {detailLoading ? (
-            <div className="space-y-2" aria-label="Loading revision preview">
+            <div role="status" className="space-y-2" aria-label="Loading revision preview">
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-24 w-full" />
             </div>

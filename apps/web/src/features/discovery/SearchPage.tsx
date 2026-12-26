@@ -402,7 +402,7 @@ export function SearchPage() {
           </div>
 
           {loading ? (
-            <div className="space-y-3" aria-label="Loading search results">
+            <div role="status" className="space-y-3" aria-label="Loading search results">
               <Skeleton className="h-20 w-full" />
               <Skeleton className="h-20 w-full" />
               <Skeleton className="h-20 w-full" />

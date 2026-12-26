@@ -28,7 +28,9 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await expect(page.getByLabel('Page title')).toHaveValue('Untitled');
     await page.getByLabel('Page title').fill('Graph Leaf Two');
     await page.locator('.ProseMirror').click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     await page
       .getByRole('complementary', { name: 'Workspace navigation' })
@@ -38,7 +40,9 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await page.getByLabel('Page title').fill('Graph Hub One');
     const editor = page.locator('.ProseMirror');
     await editor.click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
     await page.keyboard.type('Links to [[Graph Leaf');
     await page
       .getByRole('listbox', { name: 'Link to page' })
@@ -48,7 +52,9 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
       editor.locator('button[data-internal-link="true"]', { hasText: 'Graph Leaf Two' }),
     ).toBeVisible();
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
     const hubPageId = page.url().split('/app/pages/')[1]!;
 
     // Link Welcome to Tavlo -> Graph Hub One
@@ -63,7 +69,9 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await page.keyboard.type('Explore [[Graph Hub');
     await page.getByRole('listbox', { name: 'Link to page' }).getByRole('option').first().click();
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Verify Context Panel Local Graph + Connections List & click Expand
     const graphSection = page

@@ -88,7 +88,7 @@ export function RelatedPagesSection({
           Select a page to surface related notes.
         </div>
       ) : loading ? (
-        <div className="space-y-2" aria-label="Loading related pages">
+        <div role="status" className="space-y-2" aria-label="Loading related pages">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>

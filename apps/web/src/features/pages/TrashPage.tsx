@@ -127,7 +127,7 @@ export function TrashPage() {
         ) : null}
 
         {loading ? (
-          <div className="space-y-3" aria-label="Loading Trash">
+          <div role="status" className="space-y-3" aria-label="Loading Trash">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
           </div>

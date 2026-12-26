@@ -23,7 +23,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     await expect(page.getByLabel('Page title')).toHaveValue('Untitled');
     await page.getByLabel('Page title').fill('Existing Target');
     await page.locator('.ProseMirror').click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Navigate back to Welcome to Tavlo (source page)
     await page
@@ -59,7 +61,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
 
     // Wait past 1000ms debounce for autosave
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Click internal link to Existing Target -> navigates to target
     await editor
@@ -80,7 +84,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     // Rename target page
     await page.getByLabel('Page title').fill('Renamed Target');
     await editor.click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Navigate back to source via Backlinks panel
     await backlinksSection.getByRole('button', { name: /Welcome to Tavlo/ }).click();
@@ -107,7 +113,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     ).toHaveCount(0);
 
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Navigate to Renamed Target and verify backlink disappeared
     await page
@@ -154,7 +162,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     await expect(page.getByLabel('Page title')).toHaveValue('Untitled');
     await page.getByLabel('Page title').fill('Hub Target');
     await page.locator('.ProseMirror').click();
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
     const targetPageId = page.url().split('/app/pages/')[1]!;
 
     // Attempt cross-workspace link save via API from User A session -> must be rejected (400)
@@ -205,7 +215,9 @@ test.describe('Phase 06 — Internal Linking & Backlinks E2E', () => {
     await page.keyboard.type('Link [[Hub');
     await page.getByRole('listbox', { name: 'Link to page' }).getByRole('option').first().click();
     await page.waitForTimeout(1200);
-    await expect(page.getByRole('status')).toHaveText('Saved', { timeout: 6000 });
+    await expect(page.getByRole('banner').getByRole('status')).toHaveText('Saved', {
+      timeout: 6000,
+    });
 
     // Soft-delete Hub Target -> link pill on source shows (In Trash)
     await page

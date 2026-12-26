@@ -245,7 +245,7 @@ export function LocalGraphCanvas({
       </div>
 
       {loading ? (
-        <div aria-label="Loading local graph" style={{ height: `${height}px` }}>
+        <div role="status" aria-label="Loading local graph" style={{ height: `${height}px` }}>
           <Skeleton className="h-full w-full" />
         </div>
       ) : error ? (
