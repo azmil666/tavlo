@@ -6,12 +6,12 @@
 Implement basic page revision snapshots (throttled autosave snapshots + manual checkpoints), revision history list, read-only preview, and non-destructive restore.
 
 ## 2. Prerequisites
-- **Phase 05** (TipTap editor & `PATCH /api/v1/pages/:id`) and **OQ-006** (retention policy resolved or using proposed cap).
+- **Phase 05** (TipTap editor & `PATCH /api/v1/pages/:id`) and **OQ-006** (`RESOLVED` in `DEC-019`).
 
 ## 3. Tasks
-1. Add throttled auto-revision creation inside `PATCH /api/v1/pages/:id` (e.g., max 1 auto-revision per 5 minutes when content actually changed) and retention pruning per `OQ-006`.
-2. Implement `GET /pages/:id/revisions`, `GET /pages/:id/revisions/:revisionId`, `POST /pages/:id/revisions` (manual checkpoint), and `POST /pages/:id/revisions/:revisionId/restore`.
-3. Ensure `restore` records a `pre_restore` snapshot of current state before overwriting, increments `page.version`, and re-syncs `contentText` & `page_links`.
+1. Add throttled `auto` revision creation inside `PATCH /api/v1/pages/:id` (max `1` `auto` revision per `5` minutes only when `title` or `contentJson` actually changes) and hard `50`-revision per-page retention pruning (oldest `auto` first, then oldest remaining; no age-based expiry) per `DEC-019`.
+2. Implement `GET /api/v1/pages/:id/revisions`, `GET /api/v1/pages/:id/revisions/:revisionId`, `POST /api/v1/pages/:id/revisions` (always creates `manual` checkpoint immediately), and `POST /api/v1/pages/:id/revisions/:revisionId/restore`.
+3. Ensure `restore` validates `expectedVersion` (`409 CONFLICT`), records a `pre_restore` snapshot of current state before overwriting, increments `page.version`, recalculates `contentText` (FTS `search_vector`), re-syncs `page_links`, and enforces the `50`-revision cap transactionally.
 4. Build the **History** tab/drawer in the Right Context Panel with snapshot list, read-only TipTap preview, and `Restore this version` confirmation.
 
 ## 4. Deliverables

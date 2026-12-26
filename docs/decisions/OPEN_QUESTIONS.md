@@ -77,7 +77,13 @@ All items below are **OPEN**. Recommendations are explicitly marked as **Proposa
 ---
 
 ### OQ-006 — Page Nesting Depth & Revision Retention Limits
-- **Status**: `PARTIALLY RESOLVED (Phase 04)` — **Page nesting depth cap (`10` levels, root = depth 1)** is **Approved** (`DEC-015`). **Revision retention limits** remain `OPEN` until Phase 11.
+- **Status**: `RESOLVED (Phase 11 Milestone 0)` — **Page nesting depth cap (`10` levels, root = depth 1)** is Approved (`DEC-015`). **Revision retention & snapshot policy** is Approved (`DEC-019`):
+  1. **Automatic revisions (`auto`)**: At most `1` per page in any `5`-minute interval, created only when `title` or `contentJson` actually changes (never for unchanged autosaves or metadata-only updates).
+  2. **Hard retention cap**: Maximum `50` revisions per page across all revision types (`auto`, `manual`, `pre_restore`).
+  3. **Pruning priority**: Delete oldest `auto` revisions first; if total revisions still exceed `50` due to `manual` or `pre_restore` revisions, prune the oldest remaining revisions until `<= 50` (older `manual`/`pre_restore` revisions may eventually be pruned to enforce the hard cap).
+  4. **Manual checkpoints (`manual`)**: Always created immediately when requested, even if content matches the previous revision.
+  5. **Pre-restore snapshots (`pre_restore`)**: Always preserve current page state as a `pre_restore` revision before applying a restore.
+  6. **No age-based expiry**: No separate TTL/age-based pruning.
 - **Why it matters**: Unbounded tree nesting degrades sidebar usability and cycle-check performance; unbounded `JSONB` snapshots cause unnecessary PostgreSQL storage growth.
 - **Available alternatives**:
   1. **Depth cap `10`**, auto-revision throttle **1 per 5 minutes**, retention cap **50 revisions per page** (pruning oldest `auto` revisions first; retaining `manual` checkpoints).
