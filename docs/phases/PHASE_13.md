@@ -38,3 +38,16 @@ Package Tavlo for production deployment, configure environment/secrets managemen
 
 ## 9. Exit Gate
 Staging/production deployment verified, healthcheck green, backup/restore tested, and launch checklist signed off.
+
+## 10. Implementation Status
+- **Milestone 0 (Production Readiness Audit)**: Completed (read-only audit).
+- **Milestone 1 (Production Docker Containers)**: Completed and locally verified:
+  - Added `.dockerignore`, `apps/api/Dockerfile` (multi-stage `node:22-slim`, non-root `node` user, pruned prod dependencies, Prisma Client + migrations), `apps/web/Dockerfile` (`nginx:1.27-alpine`), `apps/web/nginx.conf` (SPA fallback + `/api/` reverse proxy), and `docker-compose.prod.yml`.
+  - Verified both image builds, non-root execution, `@prisma/client` + `argon2` loading, explicit `prisma migrate deploy` via `migrate`, SPA fallback, `/api/v1/health`, auth registration/login + `HttpOnly; Secure; SameSite=Lax` cookies, and PostgreSQL persistence across container restart.
+- **Milestone 1.1 (Docker Dependency & Runtime Hardening)**: Completed:
+  - Declared `express` (`^5.2.1`) directly in `apps/api/package.json` and updated `pnpm-lock.yaml`, removing the `NODE_PATH` workaround from `apps/api/Dockerfile`.
+  - Replaced `.pnpm/@prisma+client*` shell globbing in `apps/api/Dockerfile` with Node module-resolution (`require.resolve` + `realpathSync`) to place generated Prisma Client artifacts alongside `@prisma/client` in `runner`.
+- **Milestone 1.2 (Update Nginx Base Image)**: Completed:
+  - Updated `apps/web/Dockerfile` from `nginx:1.27-alpine` to `nginx:1.30.9-alpine` (verified multi-arch `linux/amd64` and `linux/arm64`).
+  - Verified `nginx -v` (`nginx/1.30.9`), Nginx config validation inside the Compose network, static assets, SPA routes (`/`, `/app/graph`, `/app/search`), and `/api/v1/health` proxy.
+- **Milestones 2–5**: Pending.

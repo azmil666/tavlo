@@ -30,3 +30,24 @@ Never commit `.env` files with real secrets; maintain `.env.example` with safe p
 - **Healthcheck**: `GET /api/v1/health` verifies process liveness and executes `SELECT 1` against PostgreSQL.
 - **Structured Logging**: JSON logs with `requestId`, `method`, `path`, `statusCode`, `durationMs`, and `userId` (never log passwords, session tokens, or full note bodies).
 - **Backups & Recovery**: Automated daily PostgreSQL backups with documented restore verification drill prior to launch.
+
+---
+
+## 4. Production Docker Containers (Local Verification)
+Production container definitions live in `apps/api/Dockerfile`, `apps/web/Dockerfile`, `apps/web/nginx.conf`, `.dockerignore`, and `docker-compose.prod.yml`. `apps/api/Dockerfile` installs pruned production dependencies for `@tavlo/api` (including `express`) and places generated Prisma Client artifacts alongside the resolved `@prisma/client` package so Node resolves `@prisma/client` normally without `NODE_PATH` or `.pnpm` internal path globbing.
+
+1. **Build images**:
+   - `docker build -f apps/api/Dockerfile -t tavlo-api:local .`
+   - `docker build -f apps/web/Dockerfile -t tavlo-web:local .`
+2. **Start PostgreSQL and apply migrations explicitly**:
+   - `docker compose -f docker-compose.prod.yml up -d --wait postgres`
+   - `docker compose -f docker-compose.prod.yml run --rm migrate`
+3. **Start API and Web services**:
+   - `docker compose -f docker-compose.prod.yml up -d --wait api web`
+4. **Verify**:
+   - `http://localhost:8080/` and direct SPA routes (`/app/graph`, `/app/search`) return `200`.
+   - `http://localhost:8080/api/v1/health` proxies to the API and returns `200`.
+5. **Shut down**:
+   - `docker compose -f docker-compose.prod.yml down` (add `-v` only to discard local verification data).
+
+*(Staging and production hosting provisioning remains pending Milestones 2–5.)*
