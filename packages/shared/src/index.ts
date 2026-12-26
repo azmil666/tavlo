@@ -157,6 +157,17 @@ export interface SearchResponse {
   offset: number;
 }
 
+export interface RelatedPageSuggestionDto {
+  pageId: string;
+  title: string;
+  score: number;
+  reasons: string[];
+}
+
+export interface RelatedPagesResponse {
+  suggestions: RelatedPageSuggestionDto[];
+}
+
 export const TAVLO_PILLARS = [
   {
     id: 'writing',

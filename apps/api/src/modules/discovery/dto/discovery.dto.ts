@@ -45,3 +45,12 @@ export class SearchQueryDto {
   @Max(100000)
   offset?: number;
 }
+
+export class RelatedPagesQueryDto {
+  @IsOptional()
+  @Transform(toOptionalInt)
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  limit?: number;
+}
