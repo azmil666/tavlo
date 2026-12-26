@@ -1,6 +1,7 @@
 import { TAVLO_PILLARS } from '@tavlo/shared';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TavloWordmark } from '../../components/ui/TavloWordmark';
 import {
   ArrowRightIcon,
   FileTextIcon,
@@ -69,13 +70,13 @@ export function MarketingPage() {
           <Link
             to="/"
             aria-label="Tavlo home"
-            className={`font-[family-name:var(--font-pixel)] text-[1.65rem] leading-none font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 ${
+            className={`focus-visible:outline-2 focus-visible:outline-offset-4 ${
               scrolled
                 ? 'text-ink focus-visible:outline-indigo'
                 : 'text-white focus-visible:outline-white'
             }`}
           >
-            tavlo
+            <TavloWordmark size="md" />
           </Link>
 
           <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-5">

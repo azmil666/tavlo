@@ -24,7 +24,7 @@ import {
   XIcon,
 } from '../../components/ui/Icons';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { TavloBrandMark } from '../../components/ui/TavloBrandMark';
+import { TavloWordmark } from '../../components/ui/TavloWordmark';
 import { Toast } from '../../components/ui/Toast';
 import { ApiClientError } from '../../lib/api';
 import { useOptionalAuth } from '../auth/AuthContext';
@@ -589,12 +589,15 @@ export function WorkspaceShellPage() {
     <div className="flex h-full flex-col justify-between overflow-y-auto p-4">
       <div className="space-y-6">
         <div className="flex items-center justify-between border-b border-hairline pb-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <TavloBrandMark className="h-6 w-6 shrink-0" />
-            <div className="min-w-0">
-              <p className="font-serif text-base font-semibold text-ink">Tavlo</p>
-              <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
-            </div>
+          <div className="min-w-0 space-y-1">
+            <Link
+              to="/app"
+              aria-label="Tavlo workspace"
+              className="inline-block text-ink transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
+            >
+              <TavloWordmark size="sm" />
+            </Link>
+            <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
           </div>
           <button
             ref={leftDrawerCloseRef}
