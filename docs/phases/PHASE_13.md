@@ -50,4 +50,10 @@ Staging/production deployment verified, healthcheck green, backup/restore tested
 - **Milestone 1.2 (Update Nginx Base Image)**: Completed:
   - Updated `apps/web/Dockerfile` from `nginx:1.27-alpine` to `nginx:1.30.9-alpine` (verified multi-arch `linux/amd64` and `linux/arm64`).
   - Verified `nginx -v` (`nginx/1.30.9`), Nginx config validation inside the Compose network, static assets, SPA routes (`/`, `/app/graph`, `/app/search`), and `/api/v1/health` proxy.
-- **Milestones 2–5**: Pending.
+- **Milestone 2.0 & 2.0.1 (Render Free Architecture & Design Review)**: Completed (read-only audits).
+- **Milestone 2.1 (Render Free Deployment Configuration)**: Completed locally (not yet deployed to Render):
+  - Added root `render.yaml` (`tavlo-staging-db`, `tavlo-staging-api`, `tavlo-staging-web` on `free` plan in `oregon`, `dockerContext: .`, `fromService.envVarKey` for `RENDER_EXTERNAL_HOSTNAME`).
+  - Replaced static `apps/web/nginx.conf` with `apps/web/nginx.conf.template`, `/etc/nginx/templates/default.conf.template`, and `/docker-entrypoint.d/19-tavlo-env.envsh` (`PORT` default `80`, `API_UPSTREAM` default `http://api:3001` or `https://${API_HOST}`, `NGINX_ENVSUBST_FILTER`, `resolver ... valid=30s ipv6=off`, `proxy_ssl_server_name on`, `Host ${API_HOST_HEADER}`, `90s` read timeout).
+  - Updated `apps/api/src/main.ts` to bind `0.0.0.0` and `apps/api/src/app.setup.ts` to support bounded `TRUST_PROXY_HOPS` (default `0`, rejecting non-integers/booleans), with unit/Supertest coverage in `apps/api/src/app.setup.spec.ts`.
+  - Documented the Render Free manual migration runbook and 30-day database expiry in `DEPLOYMENT_AND_OPERATIONS.md`.
+- **Remaining Staging Tasks**: Provision `render.yaml` on Render, run manual `prisma migrate deploy` against `tavlo-staging-db`, set `FRONTEND_ORIGIN`, verify live `X-Forwarded-For` hop count to calibrate `TRUST_PROXY_HOPS`, verify live DNS refresh/cold-start behavior, and run staging smoke tests.

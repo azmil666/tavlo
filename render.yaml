@@ -1,0 +1,73 @@
+databases:
+  - name: tavlo-staging-db
+    plan: free
+    region: oregon
+    databaseName: tavlo_staging
+    user: tavlo
+
+services:
+  - type: web
+    name: tavlo-staging-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
+      ignoredPaths:
+        - docs/**
+        - '**/*.md'
+        - e2e/**
+        - apps/web/**
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tavlo-staging-db
+          property: connectionString
+      - key: FRONTEND_ORIGIN
+        sync: false
+      - key: TRUST_PROXY_HOPS
+        value: '0'
+      - key: API_PUBLIC_HOST
+        fromService:
+          type: web
+          name: tavlo-staging-api
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+
+  - type: web
+    name: tavlo-staging-web
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./apps/web/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/shared/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - tsconfig.base.json
+      ignoredPaths:
+        - docs/**
+        - '**/*.md'
+        - e2e/**
+        - apps/api/**
+    envVars:
+      - key: API_HOST
+        fromService:
+          type: web
+          name: tavlo-staging-api
+          envVarKey: API_PUBLIC_HOST

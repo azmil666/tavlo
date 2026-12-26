@@ -21,7 +21,10 @@ RUN pnpm --filter @tavlo/shared build && pnpm --filter @tavlo/web build
 
 FROM nginx:1.30.9-alpine AS runner
 
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+
+COPY --chmod=755 apps/web/19-tavlo-env.envsh /docker-entrypoint.d/19-tavlo-env.envsh
+COPY apps/web/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
 
 EXPOSE 80
