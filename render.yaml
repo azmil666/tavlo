@@ -38,11 +38,6 @@ services:
         sync: false
       - key: TRUST_PROXY_HOPS
         value: '0'
-      - key: API_PUBLIC_HOST
-        fromService:
-          type: web
-          name: tavlo-staging-api
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
 
   - type: web
     name: tavlo-staging-web
@@ -70,4 +65,4 @@ services:
         fromService:
           type: web
           name: tavlo-staging-api
-          envVarKey: API_PUBLIC_HOST
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
