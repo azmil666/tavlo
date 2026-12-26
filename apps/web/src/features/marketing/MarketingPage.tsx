@@ -9,7 +9,6 @@ import {
   PlayIcon,
   SearchIcon,
 } from '../../components/ui/Icons';
-import { TavloBrandMark } from '../../components/ui/TavloBrandMark';
 import { useOptionalAuth } from '../auth/AuthContext';
 import { HeroLandscape } from './HeroLandscape';
 import { useScrollReveal } from './useScrollReveal';
@@ -69,14 +68,14 @@ export function MarketingPage() {
         >
           <Link
             to="/"
-            className={`flex items-center gap-2.5 font-serif text-xl font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-4 ${
+            aria-label="Tavlo home"
+            className={`font-[family-name:var(--font-pixel)] text-[1.65rem] leading-none font-semibold tracking-[-0.02em] focus-visible:outline-2 focus-visible:outline-offset-4 ${
               scrolled
                 ? 'text-ink focus-visible:outline-indigo'
                 : 'text-white focus-visible:outline-white'
             }`}
           >
-            <TavloBrandMark className="h-6 w-6 shrink-0" />
-            <span>Tavlo</span>
+            tavlo
           </Link>
 
           <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-5">
@@ -633,60 +632,128 @@ export function MarketingPage() {
           data-visible={discoverReveal.visible}
           className="tavlo-reveal mx-auto max-w-6xl px-4 py-16 sm:px-8 sm:py-24"
         >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="rounded-2xl border border-hairline bg-elevated p-7 shadow-xs lg:col-span-7">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tint-indigo text-indigo">
-                <SearchIcon className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight text-ink">
-                Ranked PostgreSQL search &amp; Cmd+K palette
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                Find any note in milliseconds with weighted title/body ranking, tag &amp; collection
-                filters, and safe highlighted snippets.
-              </p>
-              <div className="mt-5 rounded-xl border border-hairline bg-canvas p-4">
-                <div className="flex items-center justify-between text-xs text-ink-muted">
-                  <span>Search: &ldquo;consensus&rdquo;</span>
-                  <span className="font-mono">Cmd+K</span>
-                </div>
-                <div className="mt-3 rounded-lg border border-hairline bg-elevated p-3">
-                  <p className="text-sm font-semibold text-ink">
-                    Distributed Systems &amp; Consensus
-                  </p>
-                  <p className="mt-1 text-xs text-ink-secondary">
-                    Replication logs and Raft{' '}
-                    <mark className="rounded bg-tint-gold px-1 text-ink">consensus</mark> ensure
-                    durable state across nodes.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-hairline bg-indigo-band p-7 text-white shadow-xs lg:col-span-5">
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-gold-soft">
-                <FileTextIcon className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight text-white">
-                Safe, non-destructive revision history
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-white/85">
-                Automatic 5-minute snapshots, manual checkpoints, side-by-side preview, and
-                non-destructive restore that always preserves your current draft first.
-              </p>
-              <ul className="mt-5 space-y-2 text-xs">
-                <li className="flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5">
-                  <span className="font-medium">Checkpoint · Architecture finalized</span>
-                  <span className="rounded-full bg-meadow px-2 py-0.5 text-[11px] font-semibold">
-                    manual
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Search Card with Illustrated Study Window */}
+            <article className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-hairline bg-elevated p-6 shadow-xs transition-shadow duration-300 hover:shadow-lg sm:p-8 lg:col-span-7">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo/15 bg-tint-indigo px-3 py-1 text-xs font-semibold text-indigo">
+                    <SearchIcon className="h-3.5 w-3.5" />
+                    Ranked Full-Text Search
                   </span>
-                </li>
-                <li className="flex items-center justify-between rounded-xl bg-white/10 px-3.5 py-2.5">
-                  <span className="font-medium">Autosave snapshot</span>
-                  <span className="text-white/75">5m ago</span>
-                </li>
-              </ul>
-            </div>
+                  <span className="rounded-full border border-hairline bg-canvas px-2.5 py-1 font-mono text-[11px] font-medium text-ink-secondary">
+                    Cmd+K
+                  </span>
+                </div>
+                <h2 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+                  Ranked PostgreSQL search &amp; Cmd+K palette
+                </h2>
+                <p className="mt-2 max-w-[54ch] text-sm leading-relaxed text-ink-secondary sm:text-base">
+                  Find any note in milliseconds with weighted title/body ranking, tag &amp;
+                  collection filters, and safe highlighted snippets.
+                </p>
+              </div>
+
+              <div className="relative mt-6 flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl border border-hairline p-4 sm:p-5">
+                <img
+                  src="/images/discover-search.webp"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.03]"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(19, 28, 22, 0.04) 0%, rgba(19, 28, 22, 0.34) 100%)',
+                  }}
+                  aria-hidden="true"
+                />
+
+                <div className="relative z-10 rounded-2xl border border-white/65 bg-elevated/95 p-4 text-ink shadow-xl backdrop-blur-md transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1">
+                  <div className="flex items-center justify-between gap-2 border-b border-hairline pb-2.5 text-xs">
+                    <span className="flex items-center gap-2 font-medium text-ink">
+                      <SearchIcon className="h-3.5 w-3.5 text-indigo" />
+                      <span>Search: &ldquo;consensus&rdquo;</span>
+                    </span>
+                    <kbd className="rounded-md border border-hairline bg-canvas px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
+                      Cmd+K
+                    </kbd>
+                  </div>
+                  <div className="mt-3 rounded-xl border border-hairline bg-canvas/85 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-ink">
+                        Distributed Systems &amp; Consensus
+                      </p>
+                      <span className="rounded-full bg-tint-indigo px-2 py-0.5 text-[10px] font-semibold text-indigo">
+                        #systems
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                      Replication logs and Raft{' '}
+                      <mark className="rounded bg-tint-gold px-1 font-medium text-ink">
+                        consensus
+                      </mark>{' '}
+                      ensure durable state across nodes.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            {/* Revision History Card with Illustrated Archival Desk */}
+            <article className="group flex flex-col justify-between overflow-hidden rounded-3xl border border-hairline bg-elevated p-6 shadow-xs transition-shadow duration-300 hover:shadow-lg sm:p-8 lg:col-span-5">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-meadow/20 bg-tint-meadow px-3 py-1 text-xs font-semibold text-meadow-deep">
+                    <FileTextIcon className="h-3.5 w-3.5" />
+                    Revision History
+                  </span>
+                  <span className="rounded-full border border-hairline bg-canvas px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
+                    Non-destructive
+                  </span>
+                </div>
+                <h2 className="mt-4 text-2xl font-bold tracking-tight text-ink sm:text-[1.75rem]">
+                  Safe, non-destructive revision history
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                  Automatic 5-minute snapshots, manual checkpoints, side-by-side preview, and
+                  non-destructive restore that always preserves your current draft first.
+                </p>
+              </div>
+
+              <div className="relative mt-6 flex min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl border border-hairline p-4 sm:p-5">
+                <img
+                  src="/images/discover-revisions.webp"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-out)] group-hover:scale-[1.03]"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(19, 28, 22, 0.04) 0%, rgba(19, 28, 22, 0.36) 100%)',
+                  }}
+                  aria-hidden="true"
+                />
+
+                <ul className="relative z-10 space-y-2.5 text-xs transition-transform duration-300 ease-[var(--ease-out)] group-hover:-translate-y-1">
+                  <li className="flex items-center justify-between gap-2 rounded-xl border border-white/65 bg-elevated/95 px-3.5 py-3 text-ink shadow-lg backdrop-blur-md">
+                    <span className="font-semibold">Checkpoint · Architecture finalized</span>
+                    <span className="shrink-0 rounded-full bg-tint-meadow px-2.5 py-0.5 text-[11px] font-semibold text-meadow-deep">
+                      manual
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between gap-2 rounded-xl border border-white/65 bg-elevated/95 px-3.5 py-3 text-ink shadow-lg backdrop-blur-md">
+                    <span className="font-medium">Autosave snapshot</span>
+                    <span className="font-mono text-[11px] text-ink-muted">5m ago</span>
+                  </li>
+                </ul>
+              </div>
+            </article>
           </div>
         </section>
 

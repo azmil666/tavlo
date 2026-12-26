@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
+  <!-- Outer dark outline -->
+  <rect x="1" y="3" width="14" height="10" fill="#131C16" />
+  <rect x="2" y="2" width="5" height="1" fill="#131C16" />
+  <rect x="9" y="2" width="5" height="1" fill="#131C16" />
+  <rect x="7" y="3" width="2" height="1" fill="#131C16" />
+  <rect x="2" y="13" width="12" height="1" fill="#131C16" />
+
+  <!-- Sky-cobalt hardcover binding -->
+  <rect x="2" y="4" width="12" height="8" fill="#1677D2" />
+  <rect x="7" y="12" width="2" height="1" fill="#1161AE" />
+
+  <!-- Open cream-white pages -->
+  <rect x="3" y="3" width="4" height="8" fill="#F7F8F5" />
+  <rect x="9" y="3" width="4" height="8" fill="#F7F8F5" />
+  <!-- Center spine crease -->
+  <rect x="7" y="4" width="2" height="7" fill="#DCE4DD" />
+
+  <!-- Subtle ruled ink lines on pages -->
+  <rect x="4" y="5" width="2" height="1" fill="#7A8C9E" />
+  <rect x="4" y="7" width="2" height="1" fill="#7A8C9E" />
+  <rect x="4" y="9" width="2" height="1" fill="#7A8C9E" />
+  <rect x="10" y="5" width="2" height="1" fill="#7A8C9E" />
+  <rect x="10" y="7" width="2" height="1" fill="#7A8C9E" />
+
+  <!-- Meadow-emerald bookmark ribbon -->
+  <rect x="10" y="9" width="2" height="4" fill="#1E8247" />
+  <rect x="10" y="13" width="1" height="1" fill="#1E8247" />
+  <rect x="11" y="13" width="1" height="1" fill="#155D33" />
+</svg>
