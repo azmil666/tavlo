@@ -38,7 +38,7 @@ Phases 01–11 ──> Phase 12 (Security Hardening, A11y & E2E Suite) ──> P
 | :--- | :--- | :--- | :--- |
 | **M0: Documentation** | 00 | Coherent, audited specs, design system, and open questions log. | Completed (Phase 00) |
 | **M1: Foundation** | 01, 02, 03 | Monorepo, design tokens, DB schema, authenticated personal workspace. | Completed (Phases 01–03) |
-| **M2: Core Writing** | 04, 05, 11 | Nested page tree, TipTap editor, reliable autosave, and page revisions. | Phases 04–05 completed; Phase 11 pending |
+| **M2: Core Writing** | 04, 05, 11 | Nested page tree, TipTap editor, reliable autosave, and page revisions. | Phases 04–05 completed; Phase 11 Milestones 0–2 completed (Milestone 3 pending) |
 | **M3: Connecting** | 06, 07 | Stable `[[` internal links, backlinks panel, and interactive local graph. | Phase 06 completed; Phase 07 pending |
 | **M4: Organising & Discovering** | 08, 09, 10 | Tags, collections, ranked PostgreSQL FTS, and explainable related pages. | Completed (Phases 08–10) |
 | **M5: Production Ready** | 12, 13 | Security/A11y verification, full Playwright E2E suite, deployment & ops. | Pending |

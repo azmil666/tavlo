@@ -2,6 +2,9 @@ import type {
   BacklinksResponse,
   PageDetailResponse,
   PageGraphResponse,
+  PageRevisionDetailResponse,
+  PageRevisionsListResponse,
+  PageRevisionSummaryDto,
   PageSummaryDto,
   PageTreeNodeDto,
   TrashedPageDto,
@@ -80,4 +83,45 @@ export function permanentDeletePage(pageId: string): Promise<void> {
   return apiRequest<void>(`/api/v1/pages/${pageId}/permanent`, {
     method: 'DELETE',
   });
+}
+
+export function fetchPageRevisions(
+  pageId: string,
+  signal?: AbortSignal,
+): Promise<PageRevisionsListResponse> {
+  return apiRequest<PageRevisionsListResponse>(
+    `/api/v1/pages/${pageId}/revisions`,
+    signal ? { signal } : {},
+  );
+}
+
+export function fetchPageRevisionById(
+  pageId: string,
+  revisionId: string,
+  signal?: AbortSignal,
+): Promise<PageRevisionDetailResponse> {
+  return apiRequest<PageRevisionDetailResponse>(
+    `/api/v1/pages/${pageId}/revisions/${revisionId}`,
+    signal ? { signal } : {},
+  );
+}
+
+export function createPageRevision(pageId: string): Promise<{ revision: PageRevisionSummaryDto }> {
+  return apiRequest<{ revision: PageRevisionSummaryDto }>(`/api/v1/pages/${pageId}/revisions`, {
+    method: 'POST',
+  });
+}
+
+export function restorePageRevision(
+  pageId: string,
+  revisionId: string,
+  expectedVersion: number,
+): Promise<{ page: PageSummaryDto }> {
+  return apiRequest<{ page: PageSummaryDto }>(
+    `/api/v1/pages/${pageId}/revisions/${revisionId}/restore`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ expectedVersion }),
+    },
+  );
 }

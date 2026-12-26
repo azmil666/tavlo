@@ -48,6 +48,7 @@ import {
 } from '../pages/pagesApi';
 import { PageMetadataStrip } from '../taxonomy/PageMetadataStrip';
 import { fetchCollections, fetchTags } from '../taxonomy/taxonomyApi';
+import { RevisionHistorySection } from '../pages/RevisionHistorySection';
 
 const LocalGraphCanvas = lazy(() => import('../graph/LocalGraphCanvas'));
 
@@ -119,6 +120,7 @@ export function WorkspaceShellPage() {
   const [pageCollections, setPageCollections] = useState<Array<{ id: string; name: string }>>([]);
   const [sidebarTagsOpen, setSidebarTagsOpen] = useState(false);
   const [relatedRefreshToken, setRelatedRefreshToken] = useState(0);
+  const [historyRefreshToken, setHistoryRefreshToken] = useState(0);
 
   const activeLinkablePages = useMemo(() => flattenPageTree(treePages), [treePages]);
 
@@ -174,6 +176,7 @@ export function WorkspaceShellPage() {
       void loadBacklinks(savedPage.id);
       void loadGraph(savedPage.id, graphDepth);
       setRelatedRefreshToken((n) => n + 1);
+      setHistoryRefreshToken((n) => n + 1);
     },
   });
 
@@ -776,6 +779,27 @@ export function WorkspaceShellPage() {
         isOpen={rightOpenDesktop || rightDrawerMobile}
         onOpenPage={handleSelectPage}
         refreshToken={relatedRefreshToken}
+      />
+
+      <RevisionHistorySection
+        pageId={pageId}
+        isOpen={rightOpenDesktop || rightDrawerMobile}
+        currentVersion={activePage?.version ?? null}
+        saveStatus={saveStatus}
+        onFlushPendingSave={flushNow}
+        onRestoreSuccess={(restoredPage) => {
+          resetForPage(restoredPage);
+          setActivePage(restoredPage);
+          setTitleDraft(restoredPage.title);
+          setEditorRevisionKey((k) => k + 1);
+          setTreePages((prev) => updateNodeTitleInTree(prev, restoredPage.id, restoredPage.title));
+          void loadBacklinks(restoredPage.id);
+          void loadGraph(restoredPage.id, graphDepth);
+          setRelatedRefreshToken((n) => n + 1);
+        }}
+        activePages={activeLinkablePages}
+        trashedPages={trashedPages}
+        refreshToken={historyRefreshToken}
       />
 
       <section aria-label="Page information" className="space-y-2">

@@ -288,11 +288,13 @@ export function RichTextEditor({
     () => ({
       activePagesById,
       trashedPagesById,
-      onNavigateLink: (targetPageId: string, status: ResolvedLinkStatus, label: string) => {
-        onNavigateLinkedPage?.(targetPageId, status, label);
-      },
+      onNavigateLink: editable
+        ? (targetPageId: string, status: ResolvedLinkStatus, label: string) => {
+            onNavigateLinkedPage?.(targetPageId, status, label);
+          }
+        : () => {},
     }),
-    [activePagesById, trashedPagesById, onNavigateLinkedPage],
+    [activePagesById, editable, onNavigateLinkedPage, trashedPagesById],
   );
 
   const openLinkDialog = () => {
@@ -321,115 +323,117 @@ export function RichTextEditor({
 
   return (
     <div className="space-y-4">
-      <div
-        role="toolbar"
-        aria-label="Formatting options"
-        className="flex flex-wrap items-center gap-1 border-y border-hairline bg-canvas py-1.5"
-      >
-        <ToolbarButton
-          label="H1 Heading 1"
-          shortLabel="H1"
-          active={editor?.isActive('heading', { level: 1 })}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-        />
-        <ToolbarButton
-          label="H2 Heading 2"
-          shortLabel="H2"
-          active={editor?.isActive('heading', { level: 2 })}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-        />
-        <ToolbarButton
-          label="H3 Heading 3"
-          shortLabel="H3"
-          active={editor?.isActive('heading', { level: 3 })}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
-        />
+      {editable ? (
+        <div
+          role="toolbar"
+          aria-label="Formatting options"
+          className="flex flex-wrap items-center gap-1 border-y border-hairline bg-canvas py-1.5"
+        >
+          <ToolbarButton
+            label="H1 Heading 1"
+            shortLabel="H1"
+            active={editor?.isActive('heading', { level: 1 })}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
+          />
+          <ToolbarButton
+            label="H2 Heading 2"
+            shortLabel="H2"
+            active={editor?.isActive('heading', { level: 2 })}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
+          />
+          <ToolbarButton
+            label="H3 Heading 3"
+            shortLabel="H3"
+            active={editor?.isActive('heading', { level: 3 })}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleHeading({ level: 3 }).run()}
+          />
 
-        <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
+          <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
 
-        <ToolbarButton
-          label="B Bold"
-          shortLabel="B"
-          active={editor?.isActive('bold')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleBold().run()}
-        />
-        <ToolbarButton
-          label="I Italic"
-          shortLabel="I"
-          active={editor?.isActive('italic')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleItalic().run()}
-        />
-        <ToolbarButton
-          label="S Strikethrough"
-          shortLabel="S"
-          active={editor?.isActive('strike')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleStrike().run()}
-        />
-        <ToolbarButton
-          label="</> Inline code"
-          shortLabel="</>"
-          active={editor?.isActive('code')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleCode().run()}
-        />
-        <ToolbarButton
-          label="Link"
-          shortLabel="Link"
-          active={editor?.isActive('link')}
-          disabled={!editor}
-          onClick={openLinkDialog}
-        />
+          <ToolbarButton
+            label="B Bold"
+            shortLabel="B"
+            active={editor?.isActive('bold')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleBold().run()}
+          />
+          <ToolbarButton
+            label="I Italic"
+            shortLabel="I"
+            active={editor?.isActive('italic')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleItalic().run()}
+          />
+          <ToolbarButton
+            label="S Strikethrough"
+            shortLabel="S"
+            active={editor?.isActive('strike')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleStrike().run()}
+          />
+          <ToolbarButton
+            label="</> Inline code"
+            shortLabel="</>"
+            active={editor?.isActive('code')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleCode().run()}
+          />
+          <ToolbarButton
+            label="Link"
+            shortLabel="Link"
+            active={editor?.isActive('link')}
+            disabled={!editor}
+            onClick={openLinkDialog}
+          />
 
-        <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
+          <span className="mx-1 h-4 w-px bg-hairline" aria-hidden="true" />
 
-        <ToolbarButton
-          label="• List Bullet list"
-          shortLabel="• List"
-          active={editor?.isActive('bulletList')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleBulletList().run()}
-        />
-        <ToolbarButton
-          label="1. List Ordered list"
-          shortLabel="1. List"
-          active={editor?.isActive('orderedList')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-        />
-        <ToolbarButton
-          label="☑ Tasks Task list"
-          shortLabel="☑ Tasks"
-          active={editor?.isActive('taskList')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleTaskList().run()}
-        />
-        <ToolbarButton
-          label="Quote"
-          shortLabel="Quote"
-          active={editor?.isActive('blockquote')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-        />
-        <ToolbarButton
-          label="Code block"
-          shortLabel="Code block"
-          active={editor?.isActive('codeBlock')}
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
-        />
-        <ToolbarButton
-          label="— Horizontal rule"
-          shortLabel="—"
-          disabled={!editor}
-          onClick={() => editor?.chain().focus().setHorizontalRule().run()}
-        />
-      </div>
+          <ToolbarButton
+            label="• List Bullet list"
+            shortLabel="• List"
+            active={editor?.isActive('bulletList')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleBulletList().run()}
+          />
+          <ToolbarButton
+            label="1. List Ordered list"
+            shortLabel="1. List"
+            active={editor?.isActive('orderedList')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+          />
+          <ToolbarButton
+            label="☑ Tasks Task list"
+            shortLabel="☑ Tasks"
+            active={editor?.isActive('taskList')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleTaskList().run()}
+          />
+          <ToolbarButton
+            label="Quote"
+            shortLabel="Quote"
+            active={editor?.isActive('blockquote')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+          />
+          <ToolbarButton
+            label="Code block"
+            shortLabel="Code block"
+            active={editor?.isActive('codeBlock')}
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
+          />
+          <ToolbarButton
+            label="— Horizontal rule"
+            shortLabel="—"
+            disabled={!editor}
+            onClick={() => editor?.chain().focus().setHorizontalRule().run()}
+          />
+        </div>
+      ) : null}
 
       <InternalLinkContext.Provider value={internalLinkContextValue}>
         <div className="tavlo-editor">
