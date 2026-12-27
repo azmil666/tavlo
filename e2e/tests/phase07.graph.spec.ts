@@ -83,6 +83,8 @@ test.describe('Phase 07 — Local Knowledge Graph Explorer E2E', () => {
     await expect(page.getByRole('heading', { name: 'Welcome to Tavlo' })).toBeVisible();
 
     // Toggle 2 hops -> Graph Leaf Two appears in Connections List
+    // Reduce motion before toggling depth so transition-colors settles deterministically for Axe
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.getByRole('button', { name: '2 hops' }).click();
     await expect(page).toHaveURL(/depth=2/);
     await expect(

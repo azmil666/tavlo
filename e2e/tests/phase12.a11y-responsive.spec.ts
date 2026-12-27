@@ -41,6 +41,8 @@ test.describe('Phase 12 Milestone 2 — Accessibility & Responsive Audit', () =>
   test('public routes (/, /login, /register) pass Axe and have zero horizontal overflow at 375px, 768px, and 1440px', async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
     for (const vp of VIEWPORTS) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
