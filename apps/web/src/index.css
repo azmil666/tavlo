@@ -18,8 +18,8 @@
   --color-ink-muted: #5d6e62;
 
   /* Primary Sky-Cobalt Brand Accent */
-  --color-indigo: #1677d2;
-  --color-indigo-hover: #1161ae;
+  --color-indigo: #1161ae;
+  --color-indigo-hover: #0d4d8c;
   --color-sky: #3496ee;
   --color-sky-light: #72bcf8;
 
@@ -29,7 +29,7 @@
   --color-tint-meadow: #e6f5ec;
 
   /* Semantic Status & Warm Highlight */
-  --color-vermilion: #d94235;
+  --color-vermilion: #c43226;
   --color-vermilion-text: #b42e22;
   --color-vermilion-soft: #ef6254;
   --color-gold: #c97a16;
@@ -66,10 +66,10 @@
   --text-primary: #131c16;
   --text-secondary: #46574b;
   --text-muted: #5d6e62;
-  --accent-indigo: #1677d2;
-  --accent-indigo-hover: #1161ae;
+  --accent-indigo: #1161ae;
+  --accent-indigo-hover: #0d4d8c;
   --accent-meadow: #1e8247;
-  --accent-vermilion: #d94235;
+  --accent-vermilion: #c43226;
   --accent-vermilion-text: #b42e22;
   --accent-gold: #c97a16;
   --accent-gold-soft: #f2b44b;

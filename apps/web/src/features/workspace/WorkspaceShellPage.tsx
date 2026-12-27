@@ -590,13 +590,7 @@ export function WorkspaceShellPage() {
       <div className="space-y-6">
         <div className="flex items-center justify-between border-b border-hairline pb-3">
           <div className="min-w-0 space-y-1">
-            <Link
-              to="/app"
-              aria-label="Tavlo workspace"
-              className="inline-block text-ink transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo"
-            >
-              <TavloWordmark size="sm" />
-            </Link>
+            <TavloWordmark size="sm" className="text-ink" />
             <p className="truncate text-xs text-ink-secondary">{workspaceName}</p>
           </div>
           <button

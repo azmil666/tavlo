@@ -11,7 +11,7 @@ const authInputClass =
   'border-[#D6CEC0]! bg-white! hover:border-[#ABA192]! focus-visible:outline-[#C8533D]!';
 
 const authSubmitClass =
-  'w-full bg-[#C8533D]! text-[#FCFBF7]! hover:bg-[#B24430]! shadow-[0_2px_10px_rgba(178,68,48,0.22)] focus-visible:outline-[#C8533D]!';
+  'w-full bg-[#B5422C]! text-[#FCFBF7]! hover:bg-[#9C3522]! shadow-[0_2px_10px_rgba(156,53,34,0.22)] focus-visible:outline-[#B5422C]!';
 
 export function RegisterPage() {
   const { register } = useAuth();
